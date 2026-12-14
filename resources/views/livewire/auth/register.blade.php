@@ -24,7 +24,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string','regex:/^\d{10,11}$/'],
+            'phone' => ['required', 'string', 'regex:/^\d{10,11}$/'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
@@ -39,15 +39,14 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-5">
     <x-auth-header :title="__('Crie uma conta')" :description="__('Digite seus dados abaixo para criar sua conta')" />
 
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="register" class="flex flex-col gap-6">
-        <!-- Name -->
-        <flux:input
+    <form wire:submit="register" class="flex flex-col gap-4">
+        <x-ui.input
             wire:model="name"
             :label="__('Nome')"
             type="text"
@@ -57,18 +56,16 @@ new #[Layout('components.layouts.auth')] class extends Component {
             :placeholder="__('Nome completo')"
         />
 
-        <!-- Phone -->
-        <flux:input
+        <x-ui.input
             wire:model="phone"
             :label="__('Celular')"
             type="tel"
             required
-            autocomplete="phone"
+            autocomplete="tel"
             placeholder="61988887777"
         />
 
-        <!-- Email Address -->
-        <flux:input
+        <x-ui.input
             wire:model="email"
             :label="__('E-mail')"
             type="email"
@@ -77,8 +74,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             placeholder="email@exemplo.com"
         />
 
-        <!-- Password -->
-        <flux:input
+        <x-ui.input
             wire:model="password"
             :label="__('Senha')"
             type="password"
@@ -88,8 +84,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             viewable
         />
 
-        <!-- Confirm Password -->
-        <flux:input
+        <x-ui.input
             wire:model="password_confirmation"
             :label="__('Confirmar senha')"
             type="password"
@@ -99,15 +94,19 @@ new #[Layout('components.layouts.auth')] class extends Component {
             viewable
         />
 
-        <div class="flex items-center justify-end">
-            <flux:button type="submit" variant="primary" class="w-full">
-                {{ __('Criar conta') }}
-            </flux:button>
-        </div>
+        <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full font-bold mt-1">
+            <span wire:loading.remove wire:target="register">{{ __('Criar conta') }}</span>
+            <span wire:loading wire:target="register" class="inline-flex items-center gap-2">
+                <span class="loading loading-spinner loading-sm"></span>
+                Criando conta...
+            </span>
+        </button>
     </form>
 
-    <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-600 dark:text-zinc-400">
-            {{ __('Já tem uma conta?') }}
-        <flux:link :href="route('login')" wire:navigate>{{ __('Entrar') }}</flux:link>
+    <div class="text-center text-sm text-base-content/70 pt-1">
+        {{ __('Já tem uma conta?') }}
+        <a class="link link-primary link-hover font-bold" href="{{ route('login') }}" wire:navigate>
+            {{ __('Entrar') }}
+        </a>
     </div>
 </div>

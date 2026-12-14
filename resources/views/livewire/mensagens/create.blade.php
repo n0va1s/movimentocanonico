@@ -3,10 +3,12 @@
 use App\Models\Evento;
 use App\Models\Mensagem;
 use App\Models\MensagemEnvio;
-use Livewire\Volt\Component;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('components.layouts.mobile')] #[Title('Nova Mensagem')] class extends Component {
     public ?int $eventoId = null;
     public string $nom_campanha = '';
     public string $txt_mensagem = '';
@@ -98,6 +100,7 @@ new class extends Component {
 
         if (count($destinatarios) === 0) {
             $this->dispatch('notify', message: 'Nenhum destinatário com telefone válido foi encontrado para este evento/público-alvo.', variant: 'error');
+            $this->dispatch('toast', message: 'Nenhum destinatário com telefone válido foi encontrado para este evento/público-alvo.', variant: 'error');
             return;
         }
 
@@ -124,6 +127,7 @@ new class extends Component {
         }
 
         $this->dispatch('notify', message: 'Envio de Mensagens configurado com sucesso!');
+        $this->dispatch('toast', message: 'Envio de Mensagens configurado com sucesso!', variant: 'success');
 
         return redirect()->route('mensagens.show', ['mensagem' => $mensagem->idt_mensagem]);
     }
@@ -237,113 +241,209 @@ new class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 w-full max-w-4xl mx-auto p-4 md:p-8">
-    {{-- Breadcrumbs / Voltar --}}
-    <div class="flex items-center gap-2 text-sm text-zinc-500">
-        <a href="{{ route('mensagens.index') }}" class="hover:underline" wire:navigate>Mensagens</a>
-        <span>/</span>
-        <span>Nova Mensagem</span>
-    </div>
+<div class="w-full max-w-5xl mx-auto px-4 py-4 sm:px-6 sm:py-6 space-y-5 sm:space-y-6">
+    {{-- Breadcrumbs --}}
+    <nav aria-label="Navegação estrutural" class="breadcrumbs text-sm text-base-content/70 py-0">
+        <ul>
+            <li>
+                <a href="{{ route('mensagens.index') }}" wire:navigate class="hover:text-primary">
+                    Mensagens
+                </a>
+            </li>
+            <li aria-current="page" class="font-semibold text-base-content">
+                Nova Mensagem
+            </li>
+        </ul>
+    </nav>
 
     {{-- Header --}}
-    <div>
-        <flux:heading size="xl">Configurar Nova Mensagem</flux:heading>
-        <flux:subheading>Escolha o evento, defina o público e elabore um modelo com mensagens rotativas (Spintax) anti-bloqueio.</flux:subheading>
-    </div>
+    <header>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-base-content tracking-tight">
+            Configurar Nova Mensagem
+        </h1>
+        <p class="text-sm text-base-content/70 mt-1">
+            Escolha o evento, defina o público e elabore um modelo com mensagens rotativas (Spintax) anti-bloqueio.
+        </p>
+    </header>
 
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
-        {{-- Form --}}
-        <flux:card class="xl:col-span-2 space-y-6 border border-zinc-200 dark:border-zinc-700 shadow-sm rounded-xl">
-            <form wire:submit="criarCampanha" class="space-y-6">
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+        {{-- Formulário --}}
+        <section class="card bg-base-100 border border-base-300 shadow-xs xl:col-span-2" aria-label="Configuração da campanha">
+            <form wire:submit="criarCampanha" class="card-body p-5 sm:p-6 gap-5">
                 {{-- Evento --}}
-                <flux:select wire:model.live="eventoId" label="Evento Associado">
-                    <option value="">Selecione um evento...</option>
+                <x-ui.select
+                    wire:model.live="eventoId"
+                    label="Evento Associado"
+                    placeholder="Selecione um evento..."
+                    required
+                >
                     @foreach ($this->eventos as $e)
                         <option value="{{ $e->idt_evento }}">
                             {{ $e->des_evento }} ({{ $e->movimento->des_sigla }})
                         </option>
                     @endforeach
-                </flux:select>
+                </x-ui.select>
 
-                {{-- Target --}}
-                <flux:radio.group wire:model.live="tip_destinatario" label="Público-Alvo" variant="cards" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <flux:radio value="P" label="Participantes" description="Envia diretamente aos contatos dos confirmados no evento." />
-                    <flux:radio value="R" label="Responsáveis" description="Envia para os pais, contatos de emergência ou cônjuges obtidos nas fichas." />
-                    <flux:radio value="T" label="Trabalhadores" description="Envia diretamente aos contatos dos trabalhadores do evento." />
-                </flux:radio.group>
+                {{-- Público-Alvo --}}
+                <fieldset class="fieldset w-full p-0">
+                    <legend class="fieldset-legend text-sm font-semibold text-base-content py-1">
+                        Público-Alvo <span class="text-error" aria-hidden="true">*</span>
+                    </legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label
+                            class="flex items-start gap-3 p-3.5 min-h-12 rounded-xl border cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-primary {{ $tip_destinatario === 'P' ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'border-base-300 bg-base-100 hover:border-primary/40' }}"
+                        >
+                            <input
+                                type="radio"
+                                name="tip_destinatario"
+                                wire:model.live="tip_destinatario"
+                                value="P"
+                                class="radio radio-primary radio-sm mt-0.5 shrink-0"
+                            />
+                            <span class="min-w-0">
+                                <span class="block text-sm font-bold text-base-content">Participantes</span>
+                                <span class="block text-xs text-base-content/65 mt-0.5 leading-snug">
+                                    Envia diretamente aos contatos dos confirmados no evento.
+                                </span>
+                            </span>
+                        </label>
+
+                        <label
+                            class="flex items-start gap-3 p-3.5 min-h-12 rounded-xl border cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-primary {{ $tip_destinatario === 'R' ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'border-base-300 bg-base-100 hover:border-primary/40' }}"
+                        >
+                            <input
+                                type="radio"
+                                name="tip_destinatario"
+                                wire:model.live="tip_destinatario"
+                                value="R"
+                                class="radio radio-primary radio-sm mt-0.5 shrink-0"
+                            />
+                            <span class="min-w-0">
+                                <span class="block text-sm font-bold text-base-content">Responsáveis</span>
+                                <span class="block text-xs text-base-content/65 mt-0.5 leading-snug">
+                                    Envia para os pais, contatos de emergência ou cônjuges obtidos nas fichas.
+                                </span>
+                            </span>
+                        </label>
+
+                        <label
+                            class="flex items-start gap-3 p-3.5 min-h-12 rounded-xl border cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-primary {{ $tip_destinatario === 'T' ? 'border-primary bg-primary/10 ring-1 ring-primary/30' : 'border-base-300 bg-base-100 hover:border-primary/40' }}"
+                        >
+                            <input
+                                type="radio"
+                                name="tip_destinatario"
+                                wire:model.live="tip_destinatario"
+                                value="T"
+                                class="radio radio-primary radio-sm mt-0.5 shrink-0"
+                            />
+                            <span class="min-w-0">
+                                <span class="block text-sm font-bold text-base-content">Trabalhadores</span>
+                                <span class="block text-xs text-base-content/65 mt-0.5 leading-snug">
+                                    Envia diretamente aos contatos dos trabalhadores do evento.
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+                    @error('tip_destinatario')
+                        <p role="alert" class="text-xs font-medium text-error mt-1">{{ $message }}</p>
+                    @enderror
+                </fieldset>
 
                 {{-- Título da Campanha --}}
-                <flux:input wire:model="nom_campanha" label="Título da Campanha (Fins de auditoria)" placeholder="Ex: Aviso Importante - Camisetas" />
+                <x-ui.input
+                    wire:model="nom_campanha"
+                    label="Título da Campanha (Fins de auditoria)"
+                    placeholder="Ex: Aviso Importante - Camisetas"
+                    maxlength="150"
+                    required
+                />
 
                 {{-- Template da Mensagem --}}
-                <flux:textarea
+                <x-ui.textarea
                     wire:model.live="txt_mensagem"
                     label="Mensagem (Template)"
                     rows="6"
                     placeholder="Digite a mensagem..."
+                    required
                 />
-                
-                <div class="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-3 text-xs space-y-2 text-zinc-600 dark:text-zinc-400">
-                    <p class="font-bold flex items-center gap-1 text-zinc-800 dark:text-zinc-200">
-                        <flux:icon.information-circle class="size-4" /> Placeholders & Spintax Disponíveis:
-                    </p>
-                    <ul class="list-disc pl-5 space-y-1">
-                        <li><strong>{nome}</strong>: Nome do destinatário da mensagem.</li>
-                        <li><strong>{apelido}</strong>: Apelido do participante.</li>
-                        <li><strong>{evento}</strong>: Nome descritivo do evento.</li>
-                        @if ($tip_destinatario === 'R')
-                            <li><strong>{participante}</strong>: Nome do participante vinculado a este responsável.</li>
-                        @endif
-                        <li><strong>{Opção1|Opção2|Opção3}</strong>: Escolhe aleatoriamente uma das opções separadas por barras. Excelente para variar a saudação inicial (ex: <code>{Olá|Oi|Tudo bem?}</code>) e evitar bloqueios de spam.</li>
-                    </ul>
+
+                <div role="note" class="alert alert-info alert-soft items-start border border-info/25 text-xs">
+                    <x-heroicon-o-information-circle class="size-5 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div class="space-y-1.5 min-w-0">
+                        <p class="font-bold">Placeholders &amp; Spintax Disponíveis:</p>
+                        <ul class="list-disc pl-4 space-y-1">
+                            <li><strong>{nome}</strong>: Nome do destinatário da mensagem.</li>
+                            <li><strong>{apelido}</strong>: Apelido do participante.</li>
+                            <li><strong>{evento}</strong>: Nome descritivo do evento.</li>
+                            @if ($tip_destinatario === 'R')
+                                <li><strong>{participante}</strong>: Nome do participante vinculado a este responsável.</li>
+                            @endif
+                            <li><strong>{Opção1|Opção2|Opção3}</strong>: Escolhe aleatoriamente uma das opções separadas por barras. Excelente para variar a saudação inicial (ex: <code class="bg-base-100/70 px-1 py-0.5 rounded font-mono">{Olá|Oi|Tudo bem?}</code>) e evitar bloqueios de spam.</li>
+                        </ul>
+                    </div>
                 </div>
 
                 {{-- Contador e Submit --}}
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 border-t border-zinc-200 dark:border-zinc-700 pt-6">
-                    <div class="text-sm">
-                        <span class="text-zinc-500">Destinatários estimados:</span>
-                        <span class="font-bold text-zinc-800 dark:text-zinc-200">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 border-t border-base-300/80 pt-5">
+                    <div class="text-sm" aria-live="polite">
+                        <span class="text-base-content/65">Destinatários estimados:</span>
+                        <span class="font-extrabold text-base-content tabular-nums ml-1">
                             {{ count($this->destinatariosEstimados) }} contatos válidos
                         </span>
                     </div>
 
-                    <flux:button type="submit" variant="primary" class="w-full sm:w-auto">
-                        Criar e Iniciar Envios
-                    </flux:button>
+                    <button
+                        type="submit"
+                        wire:loading.attr="disabled"
+                        class="btn btn-primary min-h-12 w-full sm:w-auto font-bold gap-2"
+                    >
+                        <span wire:loading wire:target="criarCampanha" class="loading loading-spinner loading-sm" aria-hidden="true"></span>
+                        <x-heroicon-o-paper-airplane wire:loading.remove wire:target="criarCampanha" class="size-5" aria-hidden="true" />
+                        <span>Criar e Iniciar Envios</span>
+                    </button>
                 </div>
             </form>
-        </flux:card>
+        </section>
 
         {{-- Preview Panel --}}
-        <div class="space-y-4 lg:sticky lg:top-8">
-            <flux:heading size="md" class="flex justify-between items-center">
-                <span>Prévia do Envio</span>
+        <aside class="space-y-3 xl:sticky xl:top-6" aria-labelledby="heading-previa">
+            <div class="flex justify-between items-center gap-2">
+                <h2 id="heading-previa" class="text-base font-extrabold text-base-content">
+                    Prévia do Envio
+                </h2>
                 @if (str_contains($txt_mensagem, '|'))
-                    <flux:button size="xs" variant="ghost" icon="arrow-path" wire:click="girarPrevia">
-                        Girar Spintax
-                    </flux:button>
+                    <button
+                        type="button"
+                        wire:click="girarPrevia"
+                        class="btn btn-ghost btn-sm min-h-11 text-primary font-bold gap-1.5"
+                    >
+                        <x-heroicon-o-arrow-path class="size-4" aria-hidden="true" />
+                        <span>Girar Spintax</span>
+                    </button>
                 @endif
-            </flux:heading>
-            
-            <div class="relative bg-[#efeae2] dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden shadow-sm h-72">
+            </div>
+
+            <div class="card bg-base-200 border border-base-300 shadow-xs overflow-hidden">
                 {{-- Mockup Top Bar WhatsApp --}}
-                <div class="bg-[#075e54] dark:bg-zinc-800 text-white px-4 py-3 flex items-center gap-3">
-                    <div class="size-8 rounded-full bg-zinc-300 dark:bg-zinc-600 flex items-center justify-center font-bold text-xs text-[#075e54]">
-                        W
+                <div class="bg-success text-success-content px-4 py-3 flex items-center gap-3">
+                    <div class="avatar avatar-placeholder shrink-0">
+                        <div class="bg-base-100/85 text-success w-8 rounded-full text-xs font-black">
+                            <span>W</span>
+                        </div>
                     </div>
-                    <div>
-                        <div class="font-bold text-xs">WhatsApp Preview</div>
-                        <div class="text-3xs text-emerald-100">online</div>
+                    <div class="min-w-0">
+                        <p class="font-bold text-xs leading-tight">WhatsApp Preview</p>
+                        <p class="text-[11px] opacity-80 leading-tight">online</p>
                     </div>
                 </div>
 
                 {{-- Chat Balloon Area --}}
-                <div class="p-4 h-[calc(100%-60px)] overflow-y-auto space-y-4 bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] bg-repeat bg-contain dark:bg-none">
-                    <div class="max-w-[85%] bg-white dark:bg-zinc-800 dark:text-zinc-100 p-3 rounded-lg shadow-sm text-xs rounded-tl-none border border-zinc-100 dark:border-zinc-700 leading-relaxed whitespace-pre-wrap">
+                <div class="p-4 min-h-56 max-h-72 overflow-y-auto bg-base-200" aria-live="polite">
+                    <div class="max-w-[90%] bg-base-100 text-base-content p-3.5 rounded-2xl rounded-tl-xs shadow-xs text-xs border border-base-300 leading-relaxed whitespace-pre-wrap break-words">
                         {{ $this->previewText }}
                     </div>
                 </div>
             </div>
-        </div>
+        </aside>
     </div>
 </div>

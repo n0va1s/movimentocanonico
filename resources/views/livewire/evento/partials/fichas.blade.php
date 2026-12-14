@@ -31,7 +31,6 @@ new class extends Component {
         $this->resetPage();
     }
 
-
     // Reseta a paginação quando o gênero muda
     public function updatedGeneroFiltro(): void
     {
@@ -54,10 +53,9 @@ new class extends Component {
     {
         if (count($this->selectedFichas) > 3) {
             $this->selectedFichas = array_slice($this->selectedFichas, 0, 3);
-            $this->dispatch('notify',
-                message: "Você pode selecionar no máximo 3 fichas para designação.",
-                type: 'erro'
-            );
+            $msg = "Você pode selecionar no máximo 3 fichas para designação.";
+            $this->dispatch('notify', message: $msg, type: 'erro');
+            $this->dispatch('toast', message: $msg, variant: 'error');
         }
     }
 
@@ -84,15 +82,15 @@ new class extends Component {
 
             if ($total > 3) {
                 $this->selectAll = false;
-                $this->dispatch('notify',
-                    message: "Apenas as 3 primeiras fichas foram selecionadas devido ao limite máximo.",
-                    type: 'info'
-                );
+                $msg = "Apenas as 3 primeiras fichas foram selecionadas devido ao limite máximo.";
+                $this->dispatch('notify', message: $msg, type: 'info');
+                $this->dispatch('toast', message: $msg, variant: 'info');
             }
         } else {
             $this->selectedFichas = [];
         }
     }
+
     public function toggleFiltroSituacao(?string $status): void
     {
         if ($this->filtroSituacao === $status) {
@@ -108,16 +106,13 @@ new class extends Component {
         try {
             $situacao = \App\Enums\TipoSituacao::from($situacaoValor);
             $ficha = \App\Services\FichaService::atualizarSituacaoFicha($fichaId, $situacao);
+            $msg = "A situação da ficha de {$ficha->nom_apelido} foi alterada para {$situacao->label()}.";
 
-            $this->dispatch('notify',
-                message: "A situação da ficha de {$ficha->nom_apelido} foi alterada para {$situacao->label()}.",
-                type: 'sucesso'
-            );
+            $this->dispatch('notify', message: $msg, type: 'sucesso');
+            $this->dispatch('toast', message: $msg, variant: 'success');
         } catch (\RuntimeException $e) {
-            $this->dispatch('notify',
-                message: $e->getMessage(),
-                type: 'erro'
-            );
+            $this->dispatch('notify', message: $e->getMessage(), type: 'erro');
+            $this->dispatch('toast', message: $e->getMessage(), variant: 'error');
         }
     }
 
@@ -127,11 +122,10 @@ new class extends Component {
         $nome  = $ficha->nom_candidato;
 
         $ficha->delete();
+        $msg = "A ficha de {$nome} foi excluída.";
 
-        $this->dispatch('notify',
-            message: "A ficha de {$nome} foi excluída.",
-            type: 'info'
-        );
+        $this->dispatch('notify', message: $msg, type: 'info');
+        $this->dispatch('toast', message: $msg, variant: 'info');
     }
 
     /**
@@ -140,10 +134,10 @@ new class extends Component {
     private function rotasPorMovimento(\App\Models\Ficha $ficha): array
     {
         return match ((int) $ficha->evento->idt_movimento) {
-            \App\Models\TipoMovimento::VEM     => ['show' => 'vem.show',  'edit' => 'vem.edit',  'destroy' => 'vem.destroy'],
-            \App\Models\TipoMovimento::SGM => ['show' => 'sgm.show',  'edit' => 'sgm.edit',  'destroy' => 'sgm.destroy'],
-            \App\Models\TipoMovimento::ECC     => ['show' => 'ecc.show',  'edit' => 'ecc.edit',  'destroy' => 'ecc.destroy'],
-            default                            => ['show' => 'vem.show',  'edit' => 'vem.edit',  'destroy' => 'vem.destroy'],
+            \App\Models\TipoMovimento::VEM => ['show' => 'vem.show', 'edit' => 'vem.edit', 'destroy' => 'vem.destroy'],
+            \App\Models\TipoMovimento::SGM => ['show' => 'sgm.show', 'edit' => 'sgm.edit', 'destroy' => 'sgm.destroy'],
+            \App\Models\TipoMovimento::ECC => ['show' => 'ecc.show', 'edit' => 'ecc.edit', 'destroy' => 'ecc.destroy'],
+            default                        => ['show' => 'vem.show', 'edit' => 'vem.edit', 'destroy' => 'vem.destroy'],
         };
     }
 
@@ -285,7 +279,7 @@ new class extends Component {
                     $telPai = $ficha->fichaVem?->tel_pai ?? $ficha->fichaSGM?->tel_pai ?? '';
                     $nomMae = $ficha->fichaVem?->nom_mae ?? $ficha->fichaSGM?->nom_mae ?? '';
                     $telMae = $ficha->fichaVem?->tel_mae ?? $ficha->fichaSGM?->tel_mae ?? '';
-                    
+
                     $resp = $ficha->responsavel_info;
                     $nomFalarCom = (isset($resp['nome']) && $resp['nome'] !== 'Não informado') ? $resp['nome'] : '';
                     $telFalarCom = (isset($resp['telefone']) && $resp['telefone'] !== 'Não informado') ? $resp['telefone'] : '';
@@ -320,13 +314,13 @@ new class extends Component {
             ->toArray();
 
         return [
-            \App\Enums\TipoSituacao::NOVA->value => $counts[\App\Enums\TipoSituacao::NOVA->value] ?? 0,
-            \App\Enums\TipoSituacao::RESERVA->value => $counts[\App\Enums\TipoSituacao::RESERVA->value] ?? 0,
-            \App\Enums\TipoSituacao::AGUARDANDO->value => $counts[\App\Enums\TipoSituacao::AGUARDANDO->value] ?? 0,
-            \App\Enums\TipoSituacao::VISITADA->value => $counts[\App\Enums\TipoSituacao::VISITADA->value] ?? 0,
+            \App\Enums\TipoSituacao::NOVA->value        => $counts[\App\Enums\TipoSituacao::NOVA->value] ?? 0,
+            \App\Enums\TipoSituacao::RESERVA->value     => $counts[\App\Enums\TipoSituacao::RESERVA->value] ?? 0,
+            \App\Enums\TipoSituacao::AGUARDANDO->value  => $counts[\App\Enums\TipoSituacao::AGUARDANDO->value] ?? 0,
+            \App\Enums\TipoSituacao::VISITADA->value    => $counts[\App\Enums\TipoSituacao::VISITADA->value] ?? 0,
             \App\Enums\TipoSituacao::SELECIONADA->value => $counts[\App\Enums\TipoSituacao::SELECIONADA->value] ?? 0,
-            \App\Enums\TipoSituacao::APROVADA->value => $counts[\App\Enums\TipoSituacao::APROVADA->value] ?? 0,
-            \App\Enums\TipoSituacao::CANCELADA->value => $counts[\App\Enums\TipoSituacao::CANCELADA->value] ?? 0,
+            \App\Enums\TipoSituacao::APROVADA->value    => $counts[\App\Enums\TipoSituacao::APROVADA->value] ?? 0,
+            \App\Enums\TipoSituacao::CANCELADA->value   => $counts[\App\Enums\TipoSituacao::CANCELADA->value] ?? 0,
             \App\Enums\TipoSituacao::DESISTENCIA->value => $counts[\App\Enums\TipoSituacao::DESISTENCIA->value] ?? 0,
         ];
     }
@@ -383,332 +377,555 @@ new class extends Component {
     }
 }; ?>
 
-<div class="space-y-4">
+<div class="space-y-5">
+    {{-- Cabeçalho --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-            <div class="flex flex-wrap items-center gap-3">
-                <flux:heading size="lg">Fichas de Inscrição</flux:heading>
-                <flux:badge size="sm" color="zinc" inset="top bottom" title="Total filtrado">{{ $fichas->total() }}</flux:badge>
-                <flux:button wire:click="exportar" icon="arrow-down-tray" variant="outline" size="sm" title="Exportar CSV">
-                    Exportar
-                </flux:button>
-                @if(auth()->user()->isAdmin())
-                    <flux:button wire:click="exportarAdmin" icon="arrow-down-tray" variant="outline" size="sm" title="Exportar CSV Completo para Admin">
-                        Exportar Admin
-                    </flux:button>
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-lg sm:text-xl font-extrabold text-base-content">Fichas de Inscrição</h2>
+                <span class="badge badge-neutral badge-soft font-bold tabular-nums" title="Total filtrado">
+                    {{ $fichas->total() }}
+                </span>
+
+                <button
+                    type="button"
+                    wire:click="exportar"
+                    title="Exportar CSV"
+                    class="btn btn-outline border-base-300 btn-sm min-h-11 gap-1.5 font-semibold"
+                >
+                    <x-heroicon-o-arrow-down-tray class="size-4 shrink-0" aria-hidden="true" />
+                    <span>Exportar</span>
+                </button>
+
+                @if (auth()->user()->isAdmin())
+                    <button
+                        type="button"
+                        wire:click="exportarAdmin"
+                        title="Exportar CSV Completo para Admin"
+                        class="btn btn-outline border-base-300 btn-sm min-h-11 gap-1.5 font-semibold"
+                    >
+                        <x-heroicon-o-arrow-down-tray class="size-4 shrink-0" aria-hidden="true" />
+                        <span>Exportar Admin</span>
+                    </button>
                 @endif
             </div>
-            <flux:subheading class="mt-1">Analise e aprove os candidatos para este evento.</flux:subheading>
+            <p class="text-sm text-base-content/70">Analise e aprove os candidatos para este evento.</p>
         </div>
 
-        @if(count($selectedFichas) > 0)
-            <flux:button wire:click="abrirModalVisitacao" icon="user-group" variant="primary" class="w-full md:w-auto shrink-0">
-                Designar Visitação ({{ count($selectedFichas) }})
-            </flux:button>
+        @if (count($selectedFichas) > 0)
+            <button
+                type="button"
+                wire:click="abrirModalVisitacao"
+                class="btn btn-primary min-h-12 w-full md:w-auto shrink-0 gap-2 font-bold"
+            >
+                <x-heroicon-o-user-group class="size-5 shrink-0" aria-hidden="true" />
+                <span>Designar Visitação ({{ count($selectedFichas) }})</span>
+            </button>
         @endif
     </div>
 
     {{-- Filtros e Busca --}}
-    <div class="flex flex-col md:flex-row justify-between gap-3 w-full border-t border-zinc-100 dark:border-zinc-700/50 pt-4">
-        <div class="flex gap-2 w-full md:w-auto">
-            <flux:select wire:model.live="generoFiltro" icon="funnel" placeholder="Todos os sexos" class="flex-1 md:flex-initial md:w-44">
+    <div class="flex flex-col md:flex-row justify-between gap-3 w-full border-t border-base-300 pt-4">
+        <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+            <select
+                wire:model.live="generoFiltro"
+                aria-label="Filtrar por sexo"
+                class="select min-h-12 bg-base-100 border-base-300 focus:border-primary w-full sm:w-44 text-base sm:text-sm"
+            >
                 <option value="">Todos os sexos</option>
                 <option value="M">Masculino</option>
                 <option value="F">Feminino</option>
-            </flux:select>
+            </select>
 
-            <flux:dropdown class="flex-1 md:flex-initial">
-                <flux:button icon="link" variant="outline" class="w-full md:w-44 justify-between">
-                    <span>Vínculos</span>
-                    @php
-                        $count = ($vinculoFiltroParoquiano ? 1 : 0) + ($vinculoFiltroRegiao ? 1 : 0);
-                    @endphp
-                    @if ($count > 0)
-                        <flux:badge size="sm" color="indigo" class="ml-2 shrink-0">{{ $count }}</flux:badge>
+            @php
+                $vinculoCount = ($vinculoFiltroParoquiano ? 1 : 0) + ($vinculoFiltroRegiao ? 1 : 0);
+            @endphp
+            <div class="dropdown w-full sm:w-auto">
+                <div
+                    tabindex="0"
+                    role="button"
+                    class="btn btn-outline border-base-300 min-h-12 w-full sm:w-44 justify-between font-semibold bg-base-100"
+                    aria-label="Filtrar por vínculos"
+                >
+                    <span class="inline-flex items-center gap-2">
+                        <x-heroicon-o-link class="size-4 text-base-content/70 shrink-0" aria-hidden="true" />
+                        <span>Vínculos</span>
+                    </span>
+                    @if ($vinculoCount > 0)
+                        <span class="badge badge-primary badge-sm font-bold shrink-0">{{ $vinculoCount }}</span>
+                    @else
+                        <x-heroicon-o-chevron-down class="size-4 text-base-content/50 shrink-0" aria-hidden="true" />
                     @endif
-                </flux:button>
-                <flux:menu class="p-3 space-y-3 min-w-[14rem]">
-                    <flux:checkbox wire:model.live="vinculoFiltroParoquiano" label="Paroquialidade" />
-                    <flux:checkbox wire:model.live="vinculoFiltroRegiao" label="Região" />
-                </flux:menu>
-            </flux:dropdown>
+                </div>
+                <div
+                    tabindex="0"
+                    class="dropdown-content bg-base-100 border border-base-300 rounded-box z-20 w-56 p-3 shadow-lg mt-1 space-y-1"
+                >
+                    <label class="flex items-center gap-3 min-h-11 px-2 rounded-lg hover:bg-base-200 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            wire:model.live="vinculoFiltroParoquiano"
+                            class="checkbox checkbox-primary checkbox-sm"
+                        />
+                        <span class="text-sm font-medium text-base-content">Paroquialidade</span>
+                    </label>
+                    <label class="flex items-center gap-3 min-h-11 px-2 rounded-lg hover:bg-base-200 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            wire:model.live="vinculoFiltroRegiao"
+                            class="checkbox checkbox-primary checkbox-sm"
+                        />
+                        <span class="text-sm font-medium text-base-content">Região</span>
+                    </label>
+                </div>
+            </div>
         </div>
 
-        <div class="w-full md:w-72">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" 
-                placeholder="Buscar candidato..." class="w-full" />
-        </div>
+        <label class="input min-h-12 w-full md:w-72 bg-base-100 border-base-300 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary/40 flex items-center gap-2">
+            <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Buscar candidato..."
+                aria-label="Buscar candidato"
+                class="grow text-base sm:text-sm"
+            />
+        </label>
     </div>
 
     {{-- Dashboard de Status --}}
     @php
         $statusCards = [
             [
-                'status' => \App\Enums\TipoSituacao::NOVA->value,
-                'label' => 'Novas',
-                'color' => 'blue',
-                'icon' => 'document-text',
-                'textClass' => 'text-blue-600 dark:text-blue-400',
-                'activeClass' => 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950/20 border-blue-500',
+                'status'      => \App\Enums\TipoSituacao::NOVA->value,
+                'label'       => 'Novas',
+                'icon'        => 'document-text',
+                'textClass'   => 'text-info',
+                'activeClass' => 'ring-2 ring-info bg-info/10 border-info',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::RESERVA->value,
-                'label' => 'Reservas',
-                'color' => 'fuchsia',
-                'icon' => 'bookmark',
-                'textClass' => 'text-fuchsia-600 dark:text-fuchsia-400',
-                'activeClass' => 'ring-2 ring-fuchsia-500 bg-fuchsia-50 dark:bg-fuchsia-950/20 border-fuchsia-500',
+                'status'      => \App\Enums\TipoSituacao::RESERVA->value,
+                'label'       => 'Reservas',
+                'icon'        => 'bookmark',
+                'textClass'   => 'text-accent',
+                'activeClass' => 'ring-2 ring-accent bg-accent/10 border-accent',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::AGUARDANDO->value,
-                'label' => 'Agendados',
-                'color' => 'amber',
-                'icon' => 'clock',
-                'textClass' => 'text-amber-500 dark:text-amber-400',
-                'activeClass' => 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-950/20 border-amber-500',
+                'status'      => \App\Enums\TipoSituacao::AGUARDANDO->value,
+                'label'       => 'Agendados',
+                'icon'        => 'clock',
+                'textClass'   => 'text-warning',
+                'activeClass' => 'ring-2 ring-warning bg-warning/10 border-warning',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::VISITADA->value,
-                'label' => 'Visitadas',
-                'color' => 'purple',
-                'icon' => 'map-pin',
-                'textClass' => 'text-purple-600 dark:text-purple-400',
-                'activeClass' => 'ring-2 ring-purple-500 bg-purple-50 dark:bg-purple-950/20 border-purple-500',
+                'status'      => \App\Enums\TipoSituacao::VISITADA->value,
+                'label'       => 'Visitadas',
+                'icon'        => 'map-pin',
+                'textClass'   => 'text-primary',
+                'activeClass' => 'ring-2 ring-primary bg-primary/10 border-primary',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::SELECIONADA->value,
-                'label' => 'Selecionadas',
-                'color' => 'teal',
-                'icon' => 'check-badge',
-                'textClass' => 'text-teal-600 dark:text-teal-400',
-                'activeClass' => 'ring-2 ring-teal-500 bg-teal-50 dark:bg-teal-950/20 border-teal-500',
+                'status'      => \App\Enums\TipoSituacao::SELECIONADA->value,
+                'label'       => 'Selecionadas',
+                'icon'        => 'check-badge',
+                'textClass'   => 'text-secondary',
+                'activeClass' => 'ring-2 ring-secondary bg-secondary/10 border-secondary',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::APROVADA->value,
-                'label' => 'Aprovadas',
-                'color' => 'emerald',
-                'icon' => 'check-circle',
-                'textClass' => 'text-emerald-600 dark:text-emerald-400',
-                'activeClass' => 'ring-2 ring-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 border-emerald-500',
+                'status'      => \App\Enums\TipoSituacao::APROVADA->value,
+                'label'       => 'Aprovadas',
+                'icon'        => 'check-circle',
+                'textClass'   => 'text-success',
+                'activeClass' => 'ring-2 ring-success bg-success/10 border-success',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::CANCELADA->value,
-                'label' => 'Canceladas',
-                'color' => 'rose',
-                'icon' => 'x-circle',
-                'textClass' => 'text-rose-600 dark:text-rose-400',
-                'activeClass' => 'ring-2 ring-rose-500 bg-rose-50 dark:bg-rose-950/20 border-rose-500',
+                'status'      => \App\Enums\TipoSituacao::CANCELADA->value,
+                'label'       => 'Canceladas',
+                'icon'        => 'x-circle',
+                'textClass'   => 'text-error',
+                'activeClass' => 'ring-2 ring-error bg-error/10 border-error',
             ],
             [
-                'status' => \App\Enums\TipoSituacao::DESISTENCIA->value,
-                'label' => 'Desistências',
-                'color' => 'rose',
-                'icon' => 'x-circle',
-                'textClass' => 'text-rose-600 dark:text-rose-400',
-                'activeClass' => 'ring-2 ring-rose-500 bg-rose-50 dark:bg-rose-950/20 border-rose-500',
+                'status'      => \App\Enums\TipoSituacao::DESISTENCIA->value,
+                'label'       => 'Desistências',
+                'icon'        => 'x-circle',
+                'textClass'   => 'text-error',
+                'activeClass' => 'ring-2 ring-error bg-error/10 border-error',
             ],
         ];
     @endphp
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
         @foreach ($statusCards as $card)
             @php
                 $isActive = $filtroSituacao === $card['status'];
                 $count = $this->contadores[$card['status']] ?? 0;
             @endphp
-            <div 
+            <button
+                type="button"
                 wire:click="toggleFiltroSituacao('{{ $card['status'] }}')"
-                class="w-full cursor-pointer transition-all duration-200 rounded-xl p-3 flex flex-col border shadow-sm hover:shadow-md hover:-translate-y-0.5 {{ $isActive ? $card['activeClass'] : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700' }}"
+                aria-pressed="{{ $isActive ? 'true' : 'false' }}"
+                class="w-full min-h-20 text-left cursor-pointer transition-all duration-200 rounded-box p-3 flex flex-col justify-between border shadow-xs hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {{ $isActive ? $card['activeClass'] : 'bg-base-100 border-base-300 hover:bg-base-200/60' }}"
             >
-                <div class="flex items-center gap-2">
-                    <flux:icon name="{{ $card['icon'] }}" variant="outline" class="size-5 {{ $card['textClass'] }} shrink-0" />
-                    <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{{ $card['label'] }}</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <x-dynamic-component
+                        :component="'heroicon-o-' . $card['icon']"
+                        class="size-4 {{ $card['textClass'] }} shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span class="text-xs font-semibold text-base-content/70 truncate">{{ $card['label'] }}</span>
                 </div>
-                <h4 class="text-xl font-bold text-zinc-900 dark:text-white mt-2">{{ $count }}</h4>
-            </div>
+                <span class="text-xl font-black tabular-nums text-base-content mt-1.5">{{ $count }}</span>
+            </button>
         @endforeach
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-
-            <flux:table.column>Candidato</flux:table.column>
-            <flux:table.column>Data Nasc</flux:table.column>
-            <flux:table.column>Endereço</flux:table.column>
-            <flux:table.column>Situação</flux:table.column>
-            <flux:table.column>Vínculo</flux:table.column>
-            <flux:table.column align="end">Ações</flux:table.column>
-        </flux:table.columns>
-
-        <flux:table.rows>
-            @forelse ($fichas as $ficha)
-                @php
-                    $movimentoId = (int) $ficha->evento->idt_movimento;
-                    $nomParoquia = match ($movimentoId) {
-                        \App\Models\TipoMovimento::VEM => $ficha->fichaVem?->nom_paroquia,
-                        \App\Models\TipoMovimento::ECC => $ficha->fichaEcc?->nom_paroquia,
-                        \App\Models\TipoMovimento::SGM => $ficha->fichaSGM?->nom_paroquia,
-                        default => '',
-                    } ?? '';
-                    $isParoquiano = preg_match('/PNSL|Nossa Senhora do Lago/i', (string) $nomParoquia);
-                    $isRegiao = preg_match('/Lago Norte|SHIN|Setor de Mans.es|Taquari|Varj.o/iu', (string) $ficha->des_endereco);
-                @endphp
-            <flux:table.row :key="'ficha-'.$ficha->idt_ficha">
-
-                <flux:table.cell>
-                    <div class="font-medium text-zinc-900 dark:text-white flex items-center gap-1.5">
-                        <span>{{ $ficha->nom_candidato }}</span>
-                        @if ($ficha->tip_genero === \App\Enums\Genero::MASCULINO)
-                            <svg class="w-2.5 h-2.5 text-blue-500 dark:text-blue-400 shrink-0 cursor-default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" title="Masculino">
-                                <circle cx="10" cy="14" r="6" />
-                                <path d="M16 8L21 3" />
-                                <path d="M15 3H21V9" />
-                            </svg>
-                        @elseif ($ficha->tip_genero === \App\Enums\Genero::FEMININO)
-                            <svg class="w-2.5 h-2.5 text-pink-500 dark:text-pink-400 shrink-0 cursor-default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" title="Feminino">
-                                <circle cx="12" cy="9" r="6" />
-                                <path d="M12 15V22" />
-                                <path d="M8 18H16" />
-                            </svg>
-                        @endif
-                    </div>
-                    <div class="text-xs text-zinc-500">{{ $ficha->nom_apelido }}</div>
-                    @if(!$ficha->num_cpf_candidato)
-                        <div class="flex items-center gap-1 mt-1">
-                            <flux:icon name="exclamation-triangle" variant="outline" class="size-3 text-amber-500" />
-                            <span class="text-[10px] text-amber-600 font-semibold">CPF não informado</span>
-                        </div>
-                    @endif
-                    @if($ficha->visitador)
-                        <div class="flex items-center gap-1 mt-1">
-                            <flux:icon name="user-group" class="size-3 text-zinc-500" />
-                            <span class="text-[11px] text-zinc-500 font-medium">
-                                Visitação: {{ $ficha->visitador->nom_pessoa }}
-                                @if($ficha->visitador->parceiro)
-                                    e {{ $ficha->visitador->parceiro->nom_pessoa }}
+    {{-- Lista Mobile (Cards empilhados sem scroll horizontal) --}}
+    <div class="space-y-3 md:hidden">
+        @forelse ($fichas as $ficha)
+            @php
+                $movimentoId = (int) $ficha->evento->idt_movimento;
+                $nomParoquia = match ($movimentoId) {
+                    \App\Models\TipoMovimento::VEM => $ficha->fichaVem?->nom_paroquia,
+                    \App\Models\TipoMovimento::ECC => $ficha->fichaEcc?->nom_paroquia,
+                    \App\Models\TipoMovimento::SGM => $ficha->fichaSGM?->nom_paroquia,
+                    default => '',
+                } ?? '';
+                $isParoquiano = preg_match('/PNSL|Nossa Senhora do Lago/i', (string) $nomParoquia);
+                $isRegiao = preg_match('/Lago Norte|SHIN|Setor de Mans.es|Taquari|Varj.o/iu', (string) $ficha->des_endereco);
+                $rotas = $this->rotasPorMovimento($ficha);
+            @endphp
+            <article
+                wire:key="mobile-ficha-{{ $ficha->idt_ficha }}"
+                class="card bg-base-100 border border-base-300 shadow-xs"
+            >
+                <div class="card-body p-4 gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-base-content flex items-center gap-1.5 flex-wrap">
+                                <span class="break-words">{{ $ficha->nom_candidato }}</span>
+                                @if ($ficha->tip_genero === \App\Enums\Genero::MASCULINO)
+                                    <svg class="size-3 text-info shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Masculino">
+                                        <circle cx="10" cy="14" r="6" />
+                                        <path d="M16 8L21 3" />
+                                        <path d="M15 3H21V9" />
+                                    </svg>
+                                @elseif ($ficha->tip_genero === \App\Enums\Genero::FEMININO)
+                                    <svg class="size-3 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Feminino">
+                                        <circle cx="12" cy="9" r="6" />
+                                        <path d="M12 15V22" />
+                                        <path d="M8 18H16" />
+                                    </svg>
                                 @endif
+                            </div>
+                            @if ($ficha->nom_apelido)
+                                <p class="text-xs text-base-content/60">{{ $ficha->nom_apelido }}</p>
+                            @endif
+                            @if (!$ficha->num_cpf_candidato)
+                                <div class="inline-flex items-center gap-1 mt-1 text-warning">
+                                    <x-heroicon-o-exclamation-triangle class="size-3.5 shrink-0" aria-hidden="true" />
+                                    <span class="text-[11px] font-semibold">CPF não informado</span>
+                                </div>
+                            @endif
+                            @if ($ficha->visitador)
+                                <div class="flex items-center gap-1 mt-1 text-base-content/65">
+                                    <x-heroicon-o-user-group class="size-3.5 shrink-0" aria-hidden="true" />
+                                    <span class="text-xs font-medium">
+                                        Visitação: {{ $ficha->visitador->nom_pessoa }}
+                                        @if ($ficha->visitador->parceiro)
+                                            e {{ $ficha->visitador->parceiro->nom_pessoa }}
+                                        @endif
+                                    </span>
+                                </div>
+                            @endif
+                        </div>
+
+                        <a
+                            href="{{ route($rotas['show'], $ficha) }}"
+                            class="btn btn-ghost btn-square min-h-12 min-w-12 text-primary shrink-0"
+                            aria-label="Ver detalhes de {{ $ficha->nom_candidato }}"
+                            title="Ver Detalhes"
+                        >
+                            <x-heroicon-o-eye class="size-5" aria-hidden="true" />
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-1.5 text-xs text-base-content/75 bg-base-200/50 rounded-xl p-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-base-content/60">Data Nasc:</span>
+                            <span class="tabular-nums font-medium">
+                                {{ \Carbon\Carbon::parse($ficha->dat_nascimento)->format('d/m/Y') }}
+                                <span class="text-base-content/50">({{ \Carbon\Carbon::parse($ficha->dat_nascimento)->age }} anos)</span>
                             </span>
                         </div>
-                    @endif
-                </flux:table.cell>
-
-                <flux:table.cell>
-                    <div class="text-sm">
-                        {{ \Carbon\Carbon::parse($ficha->dat_nascimento)->format('d/m/Y') }}
-                        <span class="text-zinc-400 text-xs ml-1">
-                            ({{ \Carbon\Carbon::parse($ficha->dat_nascimento)->age }} anos)
-                        </span>
-                    </div>
-                </flux:table.cell>
-
-                <flux:table.cell class="max-w-xs truncate" title="{{ $ficha->des_endereco }}">
-                    <flux:text size="sm" class="truncate block">{{ $ficha->des_endereco ?: '—' }}</flux:text>
-                </flux:table.cell>
-
-                <flux:table.cell>
-                    <select
-                        wire:change="atualizarSituacao({{ $ficha->idt_ficha }}, $event.target.value)"
-                        class="w-40 rounded-lg bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 border-t border-r border-b border-l-[5px] border-t-zinc-200 border-r-zinc-200 border-b-zinc-200 dark:border-t-zinc-700 dark:border-r-zinc-700 dark:border-b-zinc-700 {{ $ficha->tip_situacao?->badge()['border-l'] ?? 'border-l-zinc-200 dark:border-l-zinc-700' }}">
-                        @foreach (\App\Enums\TipoSituacao::cases() as $situacao)
-                            <option value="{{ $situacao->value }}" @selected($ficha->tip_situacao === $situacao) class="text-zinc-800 bg-white dark:bg-zinc-900 dark:text-zinc-200">
-                                {{ $situacao->label() }}
-                            </option>
-                        @endforeach
-                    </select>
-                </flux:table.cell>
-
-                <flux:table.cell>
-                    <div class="space-y-1 text-xs">
-                        <div class="flex items-center gap-1" title="Paróquia: {{ $nomParoquia ?: 'Não informada' }}">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="font-semibold text-base-content/60 shrink-0">Endereço:</span>
+                            <span class="text-right break-words">{{ $ficha->des_endereco ?: '—' }}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
                             @if ($isParoquiano)
-                                <span class="text-green-600 dark:text-green-400 font-medium">Paroquiano</span>
-                                <flux:icon.check class="size-3 text-green-500 shrink-0" />
+                                <span class="badge badge-success badge-soft badge-sm gap-1 font-semibold" title="Paróquia: {{ $nomParoquia ?: 'Não informada' }}">
+                                    <x-heroicon-o-check class="size-3" aria-hidden="true" />
+                                    Paroquiano
+                                </span>
                             @else
-                                <span class="text-red-600 dark:text-red-400 font-medium">Não Paroquiano</span>
-                                <flux:icon.x-mark class="size-3 text-red-500 shrink-0" />
+                                <span class="badge badge-error badge-soft badge-sm gap-1 font-semibold" title="Paróquia: {{ $nomParoquia ?: 'Não informada' }}">
+                                    <x-heroicon-o-x-mark class="size-3" aria-hidden="true" />
+                                    Não Paroquiano
+                                </span>
                             @endif
-                        </div>
-                        <div class="flex items-center gap-1">
+
                             @if ($isRegiao)
-                                <span class="text-green-600 dark:text-green-400 font-medium">Região</span>
-                                <flux:icon.check class="size-3 text-green-500 shrink-0" />
+                                <span class="badge badge-success badge-soft badge-sm gap-1 font-semibold">
+                                    <x-heroicon-o-check class="size-3" aria-hidden="true" />
+                                    Região
+                                </span>
                             @else
-                                <span class="text-red-600 dark:text-red-400 font-medium">Região</span>
-                                <flux:icon.x-mark class="size-3 text-red-500 shrink-0" />
+                                <span class="badge badge-error badge-soft badge-sm gap-1 font-semibold">
+                                    <x-heroicon-o-x-mark class="size-3" aria-hidden="true" />
+                                    Região
+                                </span>
                             @endif
                         </div>
                     </div>
-                </flux:table.cell>
 
-                <flux:table.cell align="end">
-                    <div class="flex justify-end gap-2">
-                        @php
-                            $rotas = $this->rotasPorMovimento($ficha);
-                        @endphp
+                    <fieldset class="fieldset w-full p-0">
+                        <label for="situacao-mob-{{ $ficha->idt_ficha }}" class="fieldset-legend text-xs font-semibold text-base-content/70 py-1">
+                            Situação
+                        </label>
+                        <select
+                            id="situacao-mob-{{ $ficha->idt_ficha }}"
+                            wire:change="atualizarSituacao({{ $ficha->idt_ficha }}, $event.target.value)"
+                            class="select w-full min-h-12 bg-base-100 text-base-content text-sm font-semibold border-t border-r border-b border-l-[5px] border-t-base-300 border-r-base-300 border-b-base-300 focus:border-primary {{ $ficha->tip_situacao?->badge()['border-l'] ?? 'border-l-base-300' }}"
+                        >
+                            @foreach (\App\Enums\TipoSituacao::cases() as $situacao)
+                                <option value="{{ $situacao->value }}" @selected($ficha->tip_situacao === $situacao)>
+                                    {{ $situacao->label() }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </fieldset>
 
-                        {{-- Ver detalhes --}}
-                        <flux:button
-                            variant="ghost"
-                            size="sm"
-                            icon="eye"
-                            href="{{ route($rotas['show'], $ficha) }}"
-                            title="Ver Detalhes"
-                        />
-
-                        <flux:dropdown>
-                            <flux:button variant="ghost" size="sm" icon="ellipsis-vertical" />
-                            <flux:menu>
-
-                                {{-- Alterar --}}
-                                <flux:menu.item
-                                    icon="pencil-square"
-                                    href="{{ route($rotas['edit'], $ficha) }}"
-                                >
-                                    Alterar
-                                </flux:menu.item>
-
-                                {{-- Imprimir — abre show com ?print=1 em nova aba --}}
-                                <flux:menu.item
-                                    icon="printer"
-                                    href="{{ route($rotas['show'], $ficha) }}?print=1"
-                                    target="_blank"
-                                >
-                                    Imprimir
-                                </flux:menu.item>
-
-                                <flux:menu.separator />
-
-                                {{-- Excluir --}}
-                                <flux:menu.item
-                                    variant="danger"
-                                    icon="trash"
-                                    wire:click="excluirFicha({{ $ficha->idt_ficha }})"
-                                    wire:confirm="Tem certeza que deseja excluir a ficha de {{ $ficha->nom_candidato }}? Esta ação não pode ser desfeita."
-                                >
-                                    Excluir
-                                </flux:menu.item>
-
-                            </flux:menu>
-                        </flux:dropdown>
+                    <div class="grid grid-cols-3 gap-2 pt-1 border-t border-base-200">
+                        <a
+                            href="{{ route($rotas['edit'], $ficha) }}"
+                            class="btn btn-ghost btn-sm min-h-11 gap-1.5 font-semibold"
+                        >
+                            <x-heroicon-o-pencil-square class="size-4" aria-hidden="true" />
+                            <span>Alterar</span>
+                        </a>
+                        <a
+                            href="{{ route($rotas['show'], $ficha) }}?print=1"
+                            target="_blank"
+                            class="btn btn-ghost btn-sm min-h-11 gap-1.5 font-semibold"
+                        >
+                            <x-heroicon-o-printer class="size-4" aria-hidden="true" />
+                            <span>Imprimir</span>
+                        </a>
+                        <button
+                            type="button"
+                            wire:click="excluirFicha({{ $ficha->idt_ficha }})"
+                            wire:confirm="Tem certeza que deseja excluir a ficha de {{ $ficha->nom_candidato }}? Esta ação não pode ser desfeita."
+                            class="btn btn-ghost btn-sm min-h-11 gap-1.5 text-error hover:bg-error/10 font-semibold"
+                        >
+                            <x-heroicon-o-trash class="size-4" aria-hidden="true" />
+                            <span>Excluir</span>
+                        </button>
                     </div>
-                </flux:table.cell>
-            </flux:table.row>
-            @empty
-            <flux:table.row>
-                <flux:table.cell colspan="7" class="text-center py-12">
-                    <div class="flex flex-col items-center">
-                        <flux:icon.document-magnifying-glass class="w-12 h-12 text-zinc-300 mb-2" />
-                        <flux:text>Nenhuma ficha encontrada para este critério.</flux:text>
-                    </div>
-                </flux:table.cell>
-            </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                </div>
+            </article>
+        @empty
+            <div class="card bg-base-100 border border-dashed border-base-300 p-8 text-center">
+                <div class="flex flex-col items-center">
+                    <x-heroicon-o-document-magnifying-glass class="size-12 text-base-content/30 mb-2" aria-hidden="true" />
+                    <p class="text-sm text-base-content/60">Nenhuma ficha encontrada para este critério.</p>
+                </div>
+            </div>
+        @endforelse
+    </div>
+
+    {{-- Tabela Desktop --}}
+    <div class="hidden md:block overflow-x-auto rounded-box border border-base-300 bg-base-100 shadow-xs">
+        <table class="table table-zebra w-full">
+            <thead class="bg-base-200/70 text-base-content">
+                <tr>
+                    <th scope="col">Candidato</th>
+                    <th scope="col" class="whitespace-nowrap">Data Nasc</th>
+                    <th scope="col">Endereço</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Vínculo</th>
+                    <th scope="col" class="text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($fichas as $ficha)
+                    @php
+                        $movimentoId = (int) $ficha->evento->idt_movimento;
+                        $nomParoquia = match ($movimentoId) {
+                            \App\Models\TipoMovimento::VEM => $ficha->fichaVem?->nom_paroquia,
+                            \App\Models\TipoMovimento::ECC => $ficha->fichaEcc?->nom_paroquia,
+                            \App\Models\TipoMovimento::SGM => $ficha->fichaSGM?->nom_paroquia,
+                            default => '',
+                        } ?? '';
+                        $isParoquiano = preg_match('/PNSL|Nossa Senhora do Lago/i', (string) $nomParoquia);
+                        $isRegiao = preg_match('/Lago Norte|SHIN|Setor de Mans.es|Taquari|Varj.o/iu', (string) $ficha->des_endereco);
+                        $rotas = $this->rotasPorMovimento($ficha);
+                    @endphp
+                    <tr wire:key="ficha-{{ $ficha->idt_ficha }}" class="hover:bg-base-200/50 transition-colors">
+                        <td>
+                            <div class="font-semibold text-base-content flex items-center gap-1.5">
+                                <span>{{ $ficha->nom_candidato }}</span>
+                                @if ($ficha->tip_genero === \App\Enums\Genero::MASCULINO)
+                                    <svg class="size-2.5 text-info shrink-0 cursor-default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" title="Masculino" aria-label="Masculino">
+                                        <circle cx="10" cy="14" r="6" />
+                                        <path d="M16 8L21 3" />
+                                        <path d="M15 3H21V9" />
+                                    </svg>
+                                @elseif ($ficha->tip_genero === \App\Enums\Genero::FEMININO)
+                                    <svg class="size-2.5 text-accent shrink-0 cursor-default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" title="Feminino" aria-label="Feminino">
+                                        <circle cx="12" cy="9" r="6" />
+                                        <path d="M12 15V22" />
+                                        <path d="M8 18H16" />
+                                    </svg>
+                                @endif
+                            </div>
+                            <div class="text-xs text-base-content/60">{{ $ficha->nom_apelido }}</div>
+                            @if (!$ficha->num_cpf_candidato)
+                                <div class="flex items-center gap-1 mt-1 text-warning">
+                                    <x-heroicon-o-exclamation-triangle class="size-3.5 shrink-0" aria-hidden="true" />
+                                    <span class="text-[11px] font-semibold">CPF não informado</span>
+                                </div>
+                            @endif
+                            @if ($ficha->visitador)
+                                <div class="flex items-center gap-1 mt-1 text-base-content/60">
+                                    <x-heroicon-o-user-group class="size-3.5 shrink-0" aria-hidden="true" />
+                                    <span class="text-[11px] font-medium">
+                                        Visitação: {{ $ficha->visitador->nom_pessoa }}
+                                        @if ($ficha->visitador->parceiro)
+                                            e {{ $ficha->visitador->parceiro->nom_pessoa }}
+                                        @endif
+                                    </span>
+                                </div>
+                            @endif
+                        </td>
+
+                        <td class="whitespace-nowrap">
+                            <div class="text-sm tabular-nums text-base-content">
+                                {{ \Carbon\Carbon::parse($ficha->dat_nascimento)->format('d/m/Y') }}
+                                <span class="text-base-content/50 text-xs ml-1">
+                                    ({{ \Carbon\Carbon::parse($ficha->dat_nascimento)->age }} anos)
+                                </span>
+                            </div>
+                        </td>
+
+                        <td class="max-w-xs" title="{{ $ficha->des_endereco }}">
+                            <span class="text-sm text-base-content/80 truncate block max-w-xs">
+                                {{ $ficha->des_endereco ?: '—' }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <select
+                                wire:change="atualizarSituacao({{ $ficha->idt_ficha }}, $event.target.value)"
+                                aria-label="Situação da ficha de {{ $ficha->nom_candidato }}"
+                                class="select select-sm w-40 min-h-10 bg-base-100 text-base-content text-xs font-semibold border-t border-r border-b border-l-[5px] border-t-base-300 border-r-base-300 border-b-base-300 focus:border-primary {{ $ficha->tip_situacao?->badge()['border-l'] ?? 'border-l-base-300' }}"
+                            >
+                                @foreach (\App\Enums\TipoSituacao::cases() as $situacao)
+                                    <option value="{{ $situacao->value }}" @selected($ficha->tip_situacao === $situacao)>
+                                        {{ $situacao->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </td>
+
+                        <td>
+                            <div class="space-y-1 text-xs">
+                                <div class="flex items-center gap-1" title="Paróquia: {{ $nomParoquia ?: 'Não informada' }}">
+                                    @if ($isParoquiano)
+                                        <span class="text-success font-medium">Paroquiano</span>
+                                        <x-heroicon-o-check class="size-3.5 text-success shrink-0" aria-hidden="true" />
+                                    @else
+                                        <span class="text-error font-medium">Não Paroquiano</span>
+                                        <x-heroicon-o-x-mark class="size-3.5 text-error shrink-0" aria-hidden="true" />
+                                    @endif
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    @if ($isRegiao)
+                                        <span class="text-success font-medium">Região</span>
+                                        <x-heroicon-o-check class="size-3.5 text-success shrink-0" aria-hidden="true" />
+                                    @else
+                                        <span class="text-error font-medium">Região</span>
+                                        <x-heroicon-o-x-mark class="size-3.5 text-error shrink-0" aria-hidden="true" />
+                                    @endif
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="text-right whitespace-nowrap">
+                            <div class="flex justify-end items-center gap-1">
+                                <a
+                                    href="{{ route($rotas['show'], $ficha) }}"
+                                    class="btn btn-ghost btn-square btn-sm min-h-10 min-w-10 text-base-content/70 hover:text-primary"
+                                    title="Ver Detalhes"
+                                    aria-label="Ver detalhes de {{ $ficha->nom_candidato }}"
+                                >
+                                    <x-heroicon-o-eye class="size-5" aria-hidden="true" />
+                                </a>
+
+                                <div class="dropdown dropdown-end">
+                                    <div
+                                        tabindex="0"
+                                        role="button"
+                                        class="btn btn-ghost btn-square btn-sm min-h-10 min-w-10 text-base-content/70 hover:text-base-content"
+                                        aria-label="Mais ações para {{ $ficha->nom_candidato }}"
+                                    >
+                                        <x-heroicon-o-ellipsis-vertical class="size-5" aria-hidden="true" />
+                                    </div>
+                                    <ul tabindex="0" class="dropdown-content menu bg-base-100 border border-base-300 rounded-box z-20 w-44 p-1.5 shadow-lg">
+                                        <li>
+                                            <a href="{{ route($rotas['edit'], $ficha) }}" class="min-h-10 font-medium">
+                                                <x-heroicon-o-pencil-square class="size-4" aria-hidden="true" />
+                                                Alterar
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="{{ route($rotas['show'], $ficha) }}?print=1" target="_blank" class="min-h-10 font-medium">
+                                                <x-heroicon-o-printer class="size-4" aria-hidden="true" />
+                                                Imprimir
+                                            </a>
+                                        </li>
+                                        <li class="my-1 border-t border-base-300"></li>
+                                        <li>
+                                            <button
+                                                type="button"
+                                                wire:click="excluirFicha({{ $ficha->idt_ficha }})"
+                                                wire:confirm="Tem certeza que deseja excluir a ficha de {{ $ficha->nom_candidato }}? Esta ação não pode ser desfeita."
+                                                class="min-h-10 text-error hover:bg-error/10 font-medium"
+                                            >
+                                                <x-heroicon-o-trash class="size-4" aria-hidden="true" />
+                                                Excluir
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="text-center py-12">
+                            <div class="flex flex-col items-center">
+                                <x-heroicon-o-document-magnifying-glass class="size-12 text-base-content/30 mb-2" aria-hidden="true" />
+                                <p class="text-sm text-base-content/60">Nenhuma ficha encontrada para este critério.</p>
+                            </div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
     <div class="mt-4">
         {{ $fichas->links(data: ['scrollTo' => false]) }}
     </div>
-
-
 </div>

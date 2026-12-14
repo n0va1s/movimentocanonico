@@ -20,6 +20,7 @@
         "lightningcss-linux-x64-gnu": "^1.33.0"
     },
     "devDependencies": {
+        "daisyui": "^5.8.3",
         "vite-plugin-pwa": "^2.0.0"
     },
     "overrides": {

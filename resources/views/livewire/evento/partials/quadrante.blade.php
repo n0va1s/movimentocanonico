@@ -56,24 +56,29 @@ new class extends Component {
 }; ?>
 
 {{-- Wrapper com id para impressão --}}
-<div id="quadrante-print" class="space-y-8">
+<div id="quadrante-print" class="space-y-6 sm:space-y-8">
 
     {{-- Botão imprimir (oculto na impressão) --}}
     <div class="flex justify-end print:hidden">
-        <flux:button icon="printer" variant="ghost" onclick="window.print()">
-            Imprimir Quadrante
-        </flux:button>
+        <button
+            type="button"
+            onclick="window.print()"
+            class="btn btn-outline min-h-12 w-full sm:w-auto gap-2 font-semibold"
+        >
+            <x-heroicon-o-printer class="size-5" aria-hidden="true" />
+            <span>Imprimir Quadrante</span>
+        </button>
     </div>
 
     {{-- Aviso quando nenhuma presença foi marcada --}}
     @if($this->totalParticipantes === 0 && $this->totalTrabalhadores === 0)
-        <div class="flex items-start gap-3 px-4 py-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800 print:hidden">
-            <flux:icon name="exclamation-triangle" variant="outline" class="size-5 text-amber-500 shrink-0 mt-0.5" />
+        <div role="alert" class="alert alert-warning alert-soft print:hidden items-start">
+            <x-heroicon-o-exclamation-triangle class="size-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-                <flux:text class="font-semibold text-amber-800 dark:text-amber-300">Nenhuma presença confirmada</flux:text>
-                <flux:text size="sm" class="text-amber-700 dark:text-amber-400">
+                <p class="font-bold">Nenhuma presença confirmada</p>
+                <p class="text-sm opacity-90">
                     O quadrante exibe apenas pessoas marcadas como presentes. Acesse a aba <strong>Presença</strong> para registrar as presenças antes de imprimir.
-                </flux:text>
+                </p>
             </div>
         </div>
     @endif
@@ -81,7 +86,10 @@ new class extends Component {
     {{-- ============================================================
          CABEÇALHO DO QUADRANTE
     ============================================================ --}}
-    <div class="flex flex-col md:flex-row gap-6 items-start border border-zinc-200 dark:border-zinc-700 rounded-xl p-6 bg-zinc-50 dark:bg-zinc-900/40 print:border-black print:bg-white">
+    <section
+        aria-label="Informações do evento"
+        class="flex flex-col md:flex-row gap-5 sm:gap-6 items-start border border-base-300 rounded-box p-5 sm:p-6 bg-base-200/60 print:border-black print:bg-white"
+    >
 
         {{-- Foto oficial do evento --}}
         <div class="shrink-0">
@@ -89,90 +97,94 @@ new class extends Component {
                 <img
                     src="{{ asset('storage/' . $evento->foto->med_foto) }}"
                     alt="Foto oficial do evento"
-                    class="w-32 h-32 object-cover rounded-xl border border-zinc-300 dark:border-zinc-600 shadow-sm print:w-24 print:h-24"
+                    loading="lazy"
+                    class="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded-box border border-base-300 shadow-xs print:w-24 print:h-24"
                 />
             @else
-                <div class="w-32 h-32 flex items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-600 text-zinc-400">
-                    <flux:icon.photo class="w-10 h-10" />
+                <div class="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center rounded-box border-2 border-dashed border-base-300 text-base-content/40">
+                    <x-heroicon-o-photo class="size-10" aria-hidden="true" />
                 </div>
             @endif
         </div>
 
         {{-- Dados do evento --}}
-        <div class="flex-1 space-y-1">
-            <div class="flex items-center gap-3 flex-wrap">
-                <flux:heading size="xl">
+        <div class="flex-1 min-w-0 w-full space-y-1.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-base-content tracking-tight">
                     {{ $evento->num_evento }} — {{ $evento->des_evento }}
-                </flux:heading>
+                </h2>
                 @php
-                    $tipoLabel = match($evento->tip_evento ?? '') {
+                    $tipValor = $evento->tip_evento instanceof \BackedEnum
+                        ? $evento->tip_evento->value
+                        : ($evento->tip_evento ?? '');
+                    $tipoLabel = match($tipValor) {
                         'E' => 'Encontro',
                         'R' => 'Retiro',
                         'C' => 'Convivência',
-                        default => $evento->tip_evento ?? '—',
+                        default => $tipValor ?: '—',
                     };
                 @endphp
-                <flux:badge color="blue">{{ $tipoLabel }}</flux:badge>
+                <span class="badge badge-info badge-soft font-bold">{{ $tipoLabel }}</span>
             </div>
 
-            <flux:subheading>{{ $evento->movimento->des_sigla ?? '' }}</flux:subheading>
+            <p class="text-sm font-semibold text-base-content/70">{{ $evento->movimento->des_sigla ?? '' }}</p>
 
-            <div class="flex flex-wrap gap-4 mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-                <span class="flex items-center gap-1">
-                    <flux:icon.calendar class="w-4 h-4" />
-                    Início: <strong>{{ \Carbon\Carbon::parse($evento->dat_inicio)->format('d/m/Y') }}</strong>
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-sm text-base-content/75">
+                <span class="inline-flex items-center gap-1.5">
+                    <x-heroicon-o-calendar class="size-4 shrink-0 text-base-content/50" aria-hidden="true" />
+                    Início: <strong class="text-base-content">{{ \Carbon\Carbon::parse($evento->dat_inicio)->format('d/m/Y') }}</strong>
                 </span>
-                <span class="flex items-center gap-1">
-                    <flux:icon.calendar class="w-4 h-4" />
-                    Término: <strong>{{ \Carbon\Carbon::parse($evento->dat_termino)->format('d/m/Y') }}</strong>
+                <span class="inline-flex items-center gap-1.5">
+                    <x-heroicon-o-calendar class="size-4 shrink-0 text-base-content/50" aria-hidden="true" />
+                    Término: <strong class="text-base-content">{{ \Carbon\Carbon::parse($evento->dat_termino)->format('d/m/Y') }}</strong>
                 </span>
             </div>
 
             {{-- Totalizadores --}}
-            <div class="flex gap-6 mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-700 print:border-zinc-300">
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ $this->totalParticipantes }}</div>
-                    <div class="text-xs uppercase tracking-wide text-zinc-500">Participantes</div>
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 mt-4 pt-4 border-t border-base-300 print:border-zinc-300 max-w-md">
+                <div class="text-center rounded-xl bg-base-100 border border-base-300/70 px-2 py-2.5">
+                    <div class="text-xl sm:text-2xl font-extrabold text-info tabular-nums">{{ $this->totalParticipantes }}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-base-content/60 truncate">Participantes</div>
                 </div>
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ $this->totalTrabalhadores }}</div>
-                    <div class="text-xs uppercase tracking-wide text-zinc-500">Trabalhadores</div>
+                <div class="text-center rounded-xl bg-base-100 border border-base-300/70 px-2 py-2.5">
+                    <div class="text-xl sm:text-2xl font-extrabold text-success tabular-nums">{{ $this->totalTrabalhadores }}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-base-content/60 truncate">Trabalhadores</div>
                 </div>
-                <div class="text-center">
-                    <div class="text-2xl font-bold text-zinc-700 dark:text-zinc-300">{{ $this->totalParticipantes + $this->totalTrabalhadores }}</div>
-                    <div class="text-xs uppercase tracking-wide text-zinc-500">Total</div>
+                <div class="text-center rounded-xl bg-base-100 border border-base-300/70 px-2 py-2.5">
+                    <div class="text-xl sm:text-2xl font-extrabold text-base-content tabular-nums">{{ $this->totalParticipantes + $this->totalTrabalhadores }}</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wide text-base-content/60 truncate">Total</div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
     {{-- ============================================================
          PARTICIPANTES — agrupados por cor de troca
     ============================================================ --}}
-    <div class="space-y-4 print:break-before-page">
+    <section aria-labelledby="quadrante-participantes-heading" class="space-y-4 print:break-before-page">
         <div class="flex items-center gap-3">
-            <flux:heading size="lg">Participantes</flux:heading>
-            <div class="flex-1 h-px bg-zinc-200 dark:bg-zinc-700"></div>
-            <flux:badge color="blue">{{ $this->totalParticipantes }}</flux:badge>
+            <h3 id="quadrante-participantes-heading" class="text-lg font-extrabold text-base-content">Participantes</h3>
+            <div class="flex-1 h-px bg-base-300"></div>
+            <span class="badge badge-info badge-soft font-bold tabular-nums">{{ $this->totalParticipantes }}</span>
         </div>
 
         @forelse ($this->participantes as $cor => $grupo)
             @php
-                $corBadge = match(strtolower($cor ?? '')) {
-                    'azul'     => 'blue',
-                    'verde'    => 'green',
-                    'vermelha' => 'red',
-                    'amarela'  => 'yellow',
-                    'laranja'  => 'orange',
-                    default    => 'zinc',
+                $corBadgeClass = match(strtolower($cor ?? '')) {
+                    'azul'     => 'badge-info',
+                    'verde'    => 'badge-success',
+                    'vermelha' => 'badge-error',
+                    'amarela'  => 'badge-warning',
+                    'laranja'  => 'bg-orange-500 text-white border-orange-500',
+                    default    => 'badge-neutral',
                 };
             @endphp
 
-            <div class="border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden print:border-zinc-300">
+            <div class="border border-base-300 rounded-box bg-base-100 overflow-hidden print:border-zinc-300">
                 {{-- Título da cor --}}
-                <div class="flex items-center gap-2 px-4 py-2 bg-zinc-50 dark:bg-zinc-900/30 border-b border-zinc-200 dark:border-zinc-700">
-                    <flux:badge color="{{ $corBadge }}">{{ ucfirst($cor ?: 'Sem cor') }}</flux:badge>
-                    <flux:text size="sm" class="text-zinc-500">{{ $grupo->count() }} pessoa(s)</flux:text>
+                <div class="flex items-center gap-2.5 px-4 py-2.5 bg-base-200/70 border-b border-base-300">
+                    <span class="badge {{ $corBadgeClass }} font-bold">{{ ucfirst($cor ?: 'Sem cor') }}</span>
+                    <span class="text-xs font-medium text-base-content/60 tabular-nums">{{ $grupo->count() }} pessoa(s)</span>
                 </div>
 
                 {{-- Grid de nomes --}}
@@ -181,16 +193,16 @@ new class extends Component {
                         <div class="flex items-baseline gap-2 text-sm">
                             {{-- Destaque para coordenador (se participante tiver esse campo) --}}
                             @if(!empty($p->ind_coordenador))
-                                <flux:icon.star class="w-3.5 h-3.5 text-yellow-500 shrink-0" />
+                                <x-heroicon-s-star class="size-3.5 text-warning shrink-0" aria-hidden="true" />
                             @else
-                                <span class="w-3.5 shrink-0"></span>
+                                <span class="w-3.5 shrink-0" aria-hidden="true"></span>
                             @endif
-                            <div>
-                                <span class="font-medium text-zinc-900 dark:text-white">
+                            <div class="min-w-0">
+                                <span class="font-semibold text-base-content">
                                     {{ $p->pessoa->nom_pessoa }}
                                 </span>
                                 @if($p->pessoa->dat_nascimento)
-                                    <span class="text-xs text-zinc-400 ml-1">
+                                    <span class="text-xs text-base-content/50 ml-1 tabular-nums">
                                         ({{ \Carbon\Carbon::parse($p->pessoa->dat_nascimento)->format('d/m/Y') }})
                                     </span>
                                 @endif
@@ -200,26 +212,28 @@ new class extends Component {
                 </div>
             </div>
         @empty
-            <div class="text-center py-10 text-zinc-400">Nenhum participante cadastrado.</div>
+            <div class="card bg-base-100 border border-base-300 py-10 px-4 text-center text-sm text-base-content/60">
+                Nenhum participante cadastrado.
+            </div>
         @endforelse
-    </div>
+    </section>
 
     {{-- ============================================================
          TRABALHADORES — agrupados por equipe
     ============================================================ --}}
-    <div class="space-y-4 print:break-before-page">
+    <section aria-labelledby="quadrante-trabalhadores-heading" class="space-y-4 print:break-before-page">
         <div class="flex items-center gap-3">
-            <flux:heading size="lg">Trabalhadores</flux:heading>
-            <div class="flex-1 h-px bg-zinc-200 dark:bg-zinc-700"></div>
-            <flux:badge color="green">{{ $this->totalTrabalhadores }}</flux:badge>
+            <h3 id="quadrante-trabalhadores-heading" class="text-lg font-extrabold text-base-content">Trabalhadores</h3>
+            <div class="flex-1 h-px bg-base-300"></div>
+            <span class="badge badge-success badge-soft font-bold tabular-nums">{{ $this->totalTrabalhadores }}</span>
         </div>
 
         @forelse ($this->trabalhadores as $equipe => $grupo)
-            <div class="border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden print:border-zinc-300">
+            <div class="border border-base-300 rounded-box bg-base-100 overflow-hidden print:border-zinc-300">
                 {{-- Título da equipe --}}
-                <div class="flex items-center gap-2 px-4 py-2 bg-zinc-50 dark:bg-zinc-900/30 border-b border-zinc-200 dark:border-zinc-700">
-                    <flux:badge color="green">{{ $equipe }}</flux:badge>
-                    <flux:text size="sm" class="text-zinc-500">{{ $grupo->count() }} pessoa(s)</flux:text>
+                <div class="flex items-center gap-2.5 px-4 py-2.5 bg-base-200/70 border-b border-base-300">
+                    <span class="badge badge-success font-bold">{{ $equipe }}</span>
+                    <span class="text-xs font-medium text-base-content/60 tabular-nums">{{ $grupo->count() }} pessoa(s)</span>
                 </div>
 
                 {{-- Lista: coordenadores primeiro, depois demais --}}
@@ -227,21 +241,21 @@ new class extends Component {
                     @foreach ($grupo->sortByDesc('ind_coordenador')->sortBy('pessoa.nom_pessoa') as $t)
                         <div class="flex items-baseline gap-2 text-sm">
                             @if($t->ind_coordenador)
-                                <flux:icon.star class="w-3.5 h-3.5 text-yellow-500 shrink-0" title="Coordenador" />
+                                <x-heroicon-s-star class="size-3.5 text-warning shrink-0" title="Coordenador" aria-hidden="true" />
                             @else
-                                <span class="w-3.5 shrink-0"></span>
+                                <span class="w-3.5 shrink-0" aria-hidden="true"></span>
                             @endif
-                            <div>
-                                <span class="{{ $t->ind_coordenador ? 'font-bold' : 'font-medium' }} text-zinc-900 dark:text-white">
+                            <div class="min-w-0">
+                                <span class="{{ $t->ind_coordenador ? 'font-bold' : 'font-semibold' }} text-base-content">
                                     {{ $t->pessoa->nom_nome ?? $t->pessoa->nom_pessoa }}
                                 </span>
                                 @if($t->pessoa->dat_nascimento)
-                                    <span class="text-xs text-zinc-400 ml-1">
+                                    <span class="text-xs text-base-content/50 ml-1 tabular-nums">
                                         ({{ \Carbon\Carbon::parse($t->pessoa->dat_nascimento)->format('d/m/Y') }})
                                     </span>
                                 @endif
                                 @if($t->ind_coordenador)
-                                    <span class="text-xs text-purple-500 ml-1">Coord.</span>
+                                    <span class="text-xs font-bold text-primary ml-1">Coord.</span>
                                 @endif
                             </div>
                         </div>
@@ -249,9 +263,11 @@ new class extends Component {
                 </div>
             </div>
         @empty
-            <div class="text-center py-10 text-zinc-400">Nenhum trabalhador cadastrado.</div>
+            <div class="card bg-base-100 border border-base-300 py-10 px-4 text-center text-sm text-base-content/60">
+                Nenhum trabalhador cadastrado.
+            </div>
         @endforelse
-    </div>
+    </section>
 
 </div>
 

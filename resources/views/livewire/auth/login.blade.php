@@ -73,41 +73,63 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-5">
     <x-auth-header :title="__('Faça login na sua conta')" :description="__('Digite seu e-mail e senha abaixo para entrar')" />
 
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="login" class="flex flex-col gap-6">
-        <!-- Email Address -->
-        <flux:input wire:model="email" :label="__('E-mail')" type="email" required autofocus autocomplete="email"
-            placeholder="email@exemplo.com" />
+    <form wire:submit="login" class="flex flex-col gap-4">
+        <x-ui.input
+            wire:model="email"
+            :label="__('E-mail')"
+            type="email"
+            required
+            autofocus
+            autocomplete="email"
+            placeholder="email@exemplo.com"
+        />
 
-        <!-- Password -->
-        <div class="relative">
-            <flux:input wire:model="password" :label="__('Senha')" type="password" required
-                autocomplete="current-password" :placeholder="__('Senha')" viewable />
+        <div class="space-y-1.5">
+            <x-ui.input
+                wire:model="password"
+                :label="__('Senha')"
+                type="password"
+                required
+                autocomplete="current-password"
+                :placeholder="__('Senha')"
+                viewable
+            />
 
             @if (Route::has('password.request'))
-                <flux:link class="absolute end-0 top-0 text-sm" :href="route('password.request')" wire:navigate>
-                    {{ __('Esqueceu sua senha?') }}
-                </flux:link>
+                <div class="flex justify-end">
+                    <a class="link link-primary link-hover text-xs font-semibold py-1" href="{{ route('password.request') }}" wire:navigate>
+                        {{ __('Esqueceu sua senha?') }}
+                    </a>
+                </div>
             @endif
         </div>
 
-        <!-- Remember Me -->
-        <flux:checkbox wire:model="remember" :label="__('Lembrar-me')" />
+        <label class="label cursor-pointer justify-start gap-3 py-1">
+            <input type="checkbox" wire:model="remember" class="checkbox checkbox-primary checkbox-sm" />
+            <span class="text-sm font-medium text-base-content">{{ __('Lembrar-me') }}</span>
+        </label>
 
-        <div class="flex items-center justify-end">
-            <flux:button variant="primary" type="submit" class="w-full">{{ __('Entrar') }}</flux:button>
-        </div>
+        <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full font-bold">
+            <span wire:loading.remove wire:target="login">{{ __('Entrar') }}</span>
+            <span wire:loading wire:target="login" class="inline-flex items-center gap-2">
+                <span class="loading loading-spinner loading-sm"></span>
+                Entrando...
+            </span>
+        </button>
     </form>
 
     @if (Route::has('register'))
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-600 dark:text-zinc-400">
+        <div class="text-center text-sm text-base-content/70 pt-1">
             {{ __('Não tem uma conta?') }}
-            <flux:link :href="route('register')" wire:navigate>{{ __('Crie uma conta') }}</flux:link>
+            <a class="link link-primary link-hover font-bold" href="{{ route('register') }}" wire:navigate>
+                {{ __('Crie uma conta') }}
+            </a>
         </div>
     @endif
 </div>

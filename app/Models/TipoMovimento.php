@@ -64,7 +64,7 @@ class TipoMovimento extends Model
     }
 
     /**
-     * Retorna a cor base do movimento (Padrão Flux/Tailwind) 
+     * Retorna a cor base do movimento (Padrão DaisyUI/Tailwind)
      * conforme as diretrizes do DESIGN.md
      */
     public function getCorBadgeAttribute(): string

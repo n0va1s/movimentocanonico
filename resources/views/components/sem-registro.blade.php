@@ -13,29 +13,27 @@
 @endphp
 
 <div
-    {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center text-center p-10 bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-dashed border-gray-300 dark:border-zinc-700']) }}>
-
-    {{-- Ícone Principal --}}
-    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-50 dark:bg-zinc-900 mb-4">
-        <flux:icon :name="$iconName" class="w-10 h-10 text-gray-400 dark:text-zinc-500" />
-    </div>
-
-    {{-- Textos --}}
-    <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 leading-tight">
-        {{ $title }}
-    </h3>
-    <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400 max-w-xs mx-auto">
-        {{ $description }}
-    </p>
-
-    {{-- Botão de Ação (Opcional) --}}
-    @if ($buttonText && $buttonHref)
-        <div class="mt-6">
-            <a href="{{ $buttonHref }}"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
-                <flux:icon :name="$btnIconName" class="w-4 h-4 mr-2" />
-                {{ $buttonText }}
-            </a>
+    {{ $attributes->merge(['class' => 'card bg-base-100 border border-dashed border-base-300 shadow-xs']) }}
+>
+    <div class="card-body items-center text-center p-8 sm:p-10 gap-3">
+        <div class="inline-flex items-center justify-center size-16 rounded-2xl bg-base-200 text-base-content/45">
+            <x-dynamic-component :component="'heroicon-o-' . $iconName" class="size-9" aria-hidden="true" />
         </div>
-    @endif
+
+        <h3 class="text-lg font-extrabold text-base-content leading-tight">
+            {{ $title }}
+        </h3>
+        <p class="text-sm text-base-content/65 max-w-xs mx-auto">
+            {{ $description }}
+        </p>
+
+        @if ($buttonText && $buttonHref)
+            <div class="pt-2">
+                <a href="{{ $buttonHref }}" wire:navigate class="btn btn-primary min-h-12 font-bold gap-2">
+                    <x-dynamic-component :component="'heroicon-o-' . $btnIconName" class="size-5" aria-hidden="true" />
+                    {{ $buttonText }}
+                </a>
+            </div>
+        @endif
+    </div>
 </div>

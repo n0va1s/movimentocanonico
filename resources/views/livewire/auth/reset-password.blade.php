@@ -38,9 +38,6 @@ new #[Layout('components.layouts.auth')] class extends Component {
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
         $status = Password::reset(
             $this->only('email', 'password', 'password_confirmation', 'token'),
             function ($user) {
@@ -53,9 +50,6 @@ new #[Layout('components.layouts.auth')] class extends Component {
             }
         );
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
         if ($status != Password::PasswordReset) {
             $this->addError('email', __($status));
 
@@ -68,15 +62,14 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-5">
     <x-auth-header :title="__('Redefinir senha')" :description="__('Digite sua nova senha abaixo')" />
 
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="resetPassword" class="flex flex-col gap-6">
-        <!-- Email Address -->
-        <flux:input
+    <form wire:submit="resetPassword" class="flex flex-col gap-4">
+        <x-ui.input
             wire:model="email"
             :label="__('E-mail')"
             type="email"
@@ -84,8 +77,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             autocomplete="email"
         />
 
-        <!-- Password -->
-        <flux:input
+        <x-ui.input
             wire:model="password"
             :label="__('Senha')"
             type="password"
@@ -95,8 +87,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             viewable
         />
 
-        <!-- Confirm Password -->
-        <flux:input
+        <x-ui.input
             wire:model="password_confirmation"
             :label="__('Confirmar senha')"
             type="password"
@@ -106,10 +97,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
             viewable
         />
 
-        <div class="flex items-center justify-end">
-            <flux:button type="submit" variant="primary" class="w-full">
-                {{ __('Redefinir senha') }}
-            </flux:button>
-        </div>
+        <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full font-bold">
+            {{ __('Redefinir senha') }}
+        </button>
     </form>
 </div>

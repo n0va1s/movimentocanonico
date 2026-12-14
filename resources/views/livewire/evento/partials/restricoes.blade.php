@@ -207,23 +207,34 @@ new class extends Component {
     }
 }; ?>
 
-<div>
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+<div class="space-y-5">
+    <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
         <div>
-            <div class="flex items-center gap-3">
-                <flux:heading size="lg">Restrições de Saúde</flux:heading>
-                <flux:badge size="sm" color="zinc" inset="top bottom" title="Total de pessoas com restrição">{{ count($this->restricoes) }}</flux:badge>
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 class="text-lg sm:text-xl font-extrabold text-base-content">Restrições de Saúde</h2>
+                <span class="badge badge-neutral badge-soft font-bold tabular-nums" title="Total de pessoas com restrição">
+                    {{ count($this->restricoes) }}
+                </span>
             </div>
-            <flux:subheading>Visualize as restrições alimentares e médicas dos participantes e trabalhadores deste evento.</flux:subheading>
+            <p class="text-sm text-base-content/70 mt-0.5">Visualize as restrições alimentares e médicas dos participantes e trabalhadores deste evento.</p>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2 w-full md:w-auto print:hidden">
-            <flux:select wire:model.live="tipo" icon="funnel" placeholder="Todos os cadastros" class="w-full sm:w-48">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2.5 w-full xl:w-auto print:hidden">
+            <select
+                wire:model.live="tipo"
+                aria-label="Filtrar por tipo de cadastro"
+                class="select w-full lg:w-44 min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary/40"
+            >
                 <option value="">Todos os cadastros</option>
                 <option value="Participante">Participante</option>
                 <option value="Trabalhador">Trabalhador</option>
-            </flux:select>
+            </select>
 
-            <flux:select wire:model.live="tip_restricao" icon="funnel" placeholder="Todas restrições" class="w-full sm:w-48">
+            <select
+                wire:model.live="tip_restricao"
+                aria-label="Filtrar por tipo de restrição"
+                class="select w-full lg:w-48 min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary/40"
+            >
                 <option value="">Todas restrições</option>
                 <option value="alimentares">Alimentares (Alergia/Intol./Veg.)</option>
                 <option value="ALE">Alergia</option>
@@ -233,82 +244,138 @@ new class extends Component {
                 <option value="PNE">Necessidade Especial</option>
                 <option value="VEG">Vegetarianismo</option>
                 <option value="RES">Respiratório</option>
-            </flux:select>
+            </select>
 
-            <flux:input
-                wire:model.live.debounce.300ms="search"
-                icon="magnifying-glass"
-                placeholder="Nome ou apelido..."
-                class="w-full sm:w-64"
-            />
+            <label class="input w-full lg:w-56 min-h-12 bg-base-100 border-base-300 flex items-center gap-2 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary/40">
+                <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+                <input
+                    type="search"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Nome ou apelido..."
+                    aria-label="Buscar por nome ou apelido"
+                    class="grow text-base sm:text-sm"
+                />
+            </label>
 
-            <flux:dropdown>
-                <flux:button icon="printer" variant="outline">
-                    Exportar
-                </flux:button>
-                <flux:menu>
-                    <flux:menu.item 
-                        icon="document-text" 
-                        target="_blank" 
-                        href="{{ route('eventos.print-restricoes', ['evento' => $this->evento->idt_evento, 'tipo' => $this->tipo, 'tip_restricao' => $this->tip_restricao]) }}" 
-                        data-navigate-track="false" wire:navigate="false">
-                        Imprimir / PDF
-                    </flux:menu.item>
-                    <flux:menu.item 
-                        icon="table-cells" 
-                        target="_blank" 
-                        href="{{ route('eventos.export-restricoes-excel', ['evento' => $this->evento->idt_evento, 'tipo' => $this->tipo, 'tip_restricao' => $this->tip_restricao]) }}" 
-                        data-navigate-track="false" wire:navigate="false">
-                        Exportar Excel (.csv)
-                    </flux:menu.item>
-                </flux:menu>
-            </flux:dropdown>
+            <details class="dropdown dropdown-end w-full lg:w-auto">
+                <summary class="btn btn-outline min-h-12 w-full lg:w-auto gap-2 font-semibold list-none">
+                    <x-heroicon-o-printer class="size-5" aria-hidden="true" />
+                    <span>Exportar</span>
+                    <x-heroicon-o-chevron-down class="size-4 opacity-70" aria-hidden="true" />
+                </summary>
+                <ul class="dropdown-content menu bg-base-100 rounded-box z-20 w-56 p-2 shadow-lg border border-base-300 mt-1">
+                    <li>
+                        <a
+                            target="_blank"
+                            href="{{ route('eventos.print-restricoes', ['evento' => $this->evento->idt_evento, 'tipo' => $this->tipo, 'tip_restricao' => $this->tip_restricao]) }}"
+                            data-navigate-track="false"
+                            wire:navigate="false"
+                            class="min-h-11 gap-2"
+                        >
+                            <x-heroicon-o-document-text class="size-5 text-base-content/70" aria-hidden="true" />
+                            <span>Imprimir / PDF</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            target="_blank"
+                            href="{{ route('eventos.export-restricoes-excel', ['evento' => $this->evento->idt_evento, 'tipo' => $this->tipo, 'tip_restricao' => $this->tip_restricao]) }}"
+                            data-navigate-track="false"
+                            wire:navigate="false"
+                            class="min-h-11 gap-2"
+                        >
+                            <x-heroicon-o-table-cells class="size-5 text-base-content/70" aria-hidden="true" />
+                            <span>Exportar Excel (.csv)</span>
+                        </a>
+                    </li>
+                </ul>
+            </details>
         </div>
     </div>
 
-    <div class="mt-6 border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-zinc-800 print:border-none print:shadow-none">
-        @if (count($this->restricoes) > 0)
+    @if (count($this->restricoes) > 0)
+        {{-- Lista Mobile (Cards) --}}
+        <div class="space-y-3 md:hidden print:hidden" aria-live="polite">
+            @foreach ($this->restricoes as $r)
+                <article class="card bg-base-100 border border-base-300 shadow-xs">
+                    <div class="card-body p-4 gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="font-bold text-base-content">{{ $r->nome }}</h3>
+                            <span class="badge badge-ghost badge-sm font-semibold shrink-0">{{ $r->tipo_cadastro }}</span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/70">
+                            @if ($r->troca_cor)
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold {{ $r->troca_cor }}">
+                                    {{ $r->troca }}
+                                </span>
+                            @elseif ($r->troca && $r->troca !== '-')
+                                <span class="badge badge-outline badge-sm">{{ $r->troca }}</span>
+                            @endif
+
+                            @if ($r->equipe && $r->equipe !== '-')
+                                <span class="badge badge-outline badge-sm">Equipe: {{ $r->equipe }}</span>
+                            @endif
+                        </div>
+
+                        <div class="space-y-2 pt-2 border-t border-base-300/70">
+                            @foreach ($r->itens as $item)
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold shrink-0 {{ $item->cor }}">
+                                        {{ $item->tipo }}
+                                    </span>
+                                    <span class="text-sm text-base-content">{{ $item->descricao }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+
+        {{-- Tabela Desktop e Impressão --}}
+        <div class="hidden md:block print:block border border-base-300 rounded-box overflow-hidden shadow-xs bg-base-100 print:border-none print:shadow-none" aria-live="polite">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-zinc-50 dark:bg-zinc-700/50 border-b border-zinc-200 dark:border-zinc-700">
+                <table class="table w-full text-left text-sm">
+                    <thead class="bg-base-200/70 border-b border-base-300 text-base-content">
                         <tr>
-                            <th class="p-4 font-bold text-zinc-950 dark:text-white print:py-2">Nome</th>
-                            <th class="p-4 font-bold text-zinc-950 dark:text-white print:py-2">Tipo</th>
-                            <th class="p-4 font-bold text-zinc-950 dark:text-white print:py-2">Grupo</th>
-                            <th class="p-4 font-bold text-zinc-950 dark:text-white print:py-2">Equipe</th>
-                            <th class="p-4 font-bold text-zinc-950 dark:text-white print:py-2">Restrições / Detalhes</th>
+                            <th scope="col" class="font-bold print:py-2">Nome</th>
+                            <th scope="col" class="font-bold print:py-2">Tipo</th>
+                            <th scope="col" class="font-bold print:py-2">Grupo</th>
+                            <th scope="col" class="font-bold print:py-2">Equipe</th>
+                            <th scope="col" class="font-bold print:py-2">Restrições / Detalhes</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    <tbody class="divide-y divide-base-300">
                         @foreach ($this->restricoes as $r)
-                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-700/30 transition print:hover:bg-transparent">
-                                <td class="p-4 font-medium text-zinc-900 dark:text-zinc-100 print:py-2 align-top">
+                            <tr class="hover:bg-base-200/40 transition print:hover:bg-transparent">
+                                <td class="font-semibold text-base-content print:py-2 align-top">
                                     {{ $r->nome }}
                                 </td>
-                                <td class="p-4 text-zinc-650 dark:text-zinc-400 print:py-2 align-top">
-                                    <flux:badge size="sm" inset="top bottom" color="zinc" class="print:p-0 print:bg-transparent print:text-black">
+                                <td class="print:py-2 align-top">
+                                    <span class="badge badge-ghost badge-sm font-semibold print:p-0 print:bg-transparent print:text-black">
                                         {{ $r->tipo_cadastro }}
-                                    </flux:badge>
+                                    </span>
                                 </td>
-                                <td class="p-4 print:py-2 align-top">
+                                <td class="print:py-2 align-top">
                                     @if ($r->troca_cor)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold {{ $r->troca_cor }} print:p-0 print:bg-transparent print:text-black">
                                             {{ $r->troca }}
                                         </span>
                                     @else
-                                        <span class="text-zinc-650 dark:text-zinc-400 font-semibold">{{ $r->troca }}</span>
+                                        <span class="text-base-content/70 font-semibold">{{ $r->troca }}</span>
                                     @endif
                                 </td>
-                                <td class="p-4 text-zinc-600 dark:text-zinc-400 print:py-2 align-top">
+                                <td class="text-base-content/75 print:py-2 align-top">
                                     {{ $r->equipe }}
                                 </td>
-                                <td class="p-4 text-zinc-900 dark:text-zinc-100 print:py-2 space-y-2">
+                                <td class="text-base-content print:py-2 space-y-2">
                                     @foreach ($r->itens as $item)
                                         <div class="flex flex-wrap items-center gap-2">
                                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold shrink-0 {{ $item->cor }} print:p-0 print:bg-transparent print:text-black">
                                                 {{ $item->tipo }}
                                             </span>
-                                            <span class="text-sm text-zinc-800 dark:text-zinc-200">{{ $item->descricao }}</span>
+                                            <span class="text-sm text-base-content/90">{{ $item->descricao }}</span>
                                         </div>
                                     @endforeach
                                 </td>
@@ -317,16 +384,16 @@ new class extends Component {
                     </tbody>
                 </table>
             </div>
-        @else
-            <div class="flex flex-col items-center justify-center text-center p-12">
-                <flux:icon.shield-check class="w-16 h-16 text-green-500 mb-4" />
-                <p class="text-xl font-bold text-zinc-800 dark:text-zinc-200">Nenhuma restrição identificada!</p>
-                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-2 max-w-md">
-                    Todos os participantes e trabalhadores analisados para este evento não possuem nenhuma restrição cadastrada.
-                </p>
-            </div>
-        @endif
-    </div>
+        </div>
+    @else
+        <div class="card bg-base-100 border border-base-300 shadow-xs flex flex-col items-center justify-center text-center p-10 sm:p-12">
+            <x-heroicon-o-shield-check class="size-16 text-success mb-4" aria-hidden="true" />
+            <p class="text-xl font-bold text-base-content">Nenhuma restrição identificada!</p>
+            <p class="text-sm text-base-content/70 mt-2 max-w-md">
+                Todos os participantes e trabalhadores analisados para este evento não possuem nenhuma restrição cadastrada.
+            </p>
+        </div>
+    @endif
 
     <style>
         @media print {

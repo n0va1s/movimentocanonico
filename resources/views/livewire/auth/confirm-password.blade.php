@@ -32,7 +32,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-5">
     <x-auth-header
         :title="__('Confirmar senha')"
         :description="__('Esta é uma área segura da aplicação. Por favor, confirme sua senha antes de continuar.')"
@@ -41,18 +41,19 @@ new #[Layout('components.layouts.auth')] class extends Component {
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="confirmPassword" class="flex flex-col gap-6">
-        <!-- Password -->
-        <flux:input
+    <form wire:submit="confirmPassword" class="flex flex-col gap-4">
+        <x-ui.input
             wire:model="password"
             :label="__('Senha')"
             type="password"
             required
-            autocomplete="new-password"
+            autocomplete="current-password"
             :placeholder="__('Senha')"
             viewable
         />
 
-        <flux:button variant="primary" type="submit" class="w-full">{{ __('Confirmar') }}</flux:button>
+        <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full font-bold">
+            {{ __('Confirmar') }}
+        </button>
     </form>
 </div>

@@ -4,9 +4,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('components.layouts.mobile')] #[Title('Senha')] class extends Component {
     public string $current_password = '';
     public string $password = '';
     public string $password_confirmation = '';
@@ -34,42 +36,46 @@ new class extends Component {
         $this->reset('current_password', 'password', 'password_confirmation');
 
         $this->dispatch('password-updated');
+        $this->dispatch('toast', message: 'Senha atualizada com sucesso.', variant: 'success');
     }
 }; ?>
 
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <x-settings.layout :heading="__('Update password')" subheading="Garanta que sua conta esteja usando uma senha longa e aleatória para manter a segurança">
-        <form wire:submit="updatePassword" class="mt-6 space-y-6">
-            <flux:input
+    <x-settings.layout :heading="__('Atualizar senha')" subheading="Garanta que sua conta esteja usando uma senha longa e aleatória para manter a segurança">
+        <form wire:submit="updatePassword" class="space-y-4">
+            <x-ui.input
                 wire:model="current_password"
                 :label="__('Senha atual')"
                 type="password"
                 required
                 autocomplete="current-password"
+                viewable
             />
-            <flux:input
+            <x-ui.input
                 wire:model="password"
                 :label="__('Nova senha')"
                 type="password"
                 required
                 autocomplete="new-password"
+                viewable
             />
-            <flux:input
+            <x-ui.input
                 wire:model="password_confirmation"
                 :label="__('Confirmar senha')"
                 type="password"
                 required
                 autocomplete="new-password"
+                viewable
             />
 
-            <div class="flex items-center gap-4">
-                <div class="flex items-center justify-end">
-                    <flux:button variant="primary" type="submit" class="w-full">{{ __('Salvar') }}</flux:button>
-                </div>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full sm:w-auto px-6 font-bold">
+                    {{ __('Salvar') }}
+                </button>
 
-                <x-action-message class="me-3" on="password-updated">
+                <x-action-message class="text-sm font-semibold text-success" on="password-updated">
                     {{ __('Salvo.') }}
                 </x-action-message>
             </div>

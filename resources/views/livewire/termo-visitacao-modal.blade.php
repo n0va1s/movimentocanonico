@@ -45,7 +45,7 @@ new class extends Component {
             $user->registrarAceiteTermoVisitacao($this->idtEvento, request()->ip());
             $this->openModal = false;
             $this->dispatch('notify', message: 'Termo de Confidencialidade aceito com sucesso.', type: 'sucesso');
-            \Flux::toast('Termo de Confidencialidade aceito com sucesso.', variant: 'success');
+            $this->dispatch('toast', message: 'Termo de Confidencialidade aceito com sucesso.', variant: 'success');
         }
     }
 
@@ -57,44 +57,64 @@ new class extends Component {
 
 <div>
     @if ($openModal)
-        <div class="fixed inset-0 z-[999] flex items-center justify-center bg-zinc-900/80 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto">
-            <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 relative transition-all animate-in fade-in zoom-in duration-200">
+        {{-- Modal obrigatório LGPD (não dispensável pelo backdrop ou ESC) --}}
+        <div
+            class="modal modal-open modal-bottom sm:modal-middle z-[999] bg-neutral/70 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="termo-visitacao-title"
+            aria-describedby="termo-visitacao-desc"
+        >
+            <div class="modal-box w-full sm:max-w-2xl bg-base-100 border border-base-300 shadow-2xl rounded-t-3xl sm:rounded-2xl p-6 sm:p-8 space-y-5 max-h-[90dvh] flex flex-col">
                 {{-- Header --}}
-                <div class="flex items-center gap-3 border-b border-zinc-100 dark:border-zinc-700/60 pb-4">
-                    <div class="p-3 bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-xl shrink-0">
-                        <flux:icon name="shield-check" class="size-6" />
+                <header class="flex items-start sm:items-center gap-3.5 border-b border-base-300/80 pb-4 shrink-0">
+                    <div class="flex items-center justify-center size-12 rounded-2xl bg-warning/15 text-warning shrink-0">
+                        <x-heroicon-o-shield-check class="size-6" aria-hidden="true" />
                     </div>
-                    <div>
-                        <flux:heading size="lg" class="text-zinc-900 dark:text-zinc-100 font-bold">
+                    <div class="min-w-0">
+                        <h2 id="termo-visitacao-title" class="text-lg sm:text-xl font-extrabold text-base-content leading-snug">
                             Termo de Confidencialidade e Proteção de Dados (LGPD)
-                        </flux:heading>
-                        <flux:subheading class="text-xs text-zinc-500 dark:text-zinc-400">
+                        </h2>
+                        <p class="text-xs font-medium text-base-content/60 mt-0.5">
                             Acesso restrito à Equipe de Visitação
-                        </flux:subheading>
+                        </p>
                     </div>
-                </div>
+                </header>
 
                 {{-- Corpo do Termo --}}
-                <div class="space-y-4 text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed bg-zinc-50 dark:bg-zinc-900/50 p-4 sm:p-5 rounded-xl border border-zinc-200/80 dark:border-zinc-700/50 max-h-72 overflow-y-auto">
-                    <p class="font-medium text-zinc-900 dark:text-zinc-100">
+                <div
+                    id="termo-visitacao-desc"
+                    class="space-y-4 text-sm text-base-content/80 leading-relaxed bg-base-200/70 p-4 sm:p-5 rounded-xl border border-base-300 overflow-y-auto flex-1 max-h-72"
+                >
+                    <p class="font-medium text-base-content">
                         Declaro, para os devidos fins de conformidade com a <strong>Lei Geral de Proteção de Dados (Lei nº 13.709/2018)</strong>, que acessarei e utilizarei as informações pessoais, de contato e de saúde contidas nas fichas de inscrição <strong>ESTREITAMENTE PARA FINS DE CONSULTA, CONTATO E ACOMPANHAMENTO DA VISITAÇÃO</strong> dos candidatos do Encontro.
                     </p>
                     <p>
                         Comprometo-me a manter total sigilo e confidencialidade sobre todos os dados acessados, declarando que <strong>não irei copiar, armazenar externamente, compartilhar, divulgar ou utilizar estas informações para qualquer outra finalidade</strong> alheia ao serviço de visitação do movimento.
                     </p>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 border-t border-zinc-200 dark:border-zinc-700/50 pt-3">
+                    <p class="text-xs text-base-content/60 border-t border-base-300 pt-3">
                         • Este aceite será registrado especificamente para a equipe de visitação deste evento, contendo seu usuário, data/hora e IP para fins de auditoria e segurança jurídica.
                     </p>
                 </div>
 
                 {{-- Ações --}}
-                <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
-                    <flux:button wire:click="recusar" variant="outline" class="w-full sm:w-auto">
+                <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2 shrink-0">
+                    <button
+                        type="button"
+                        wire:click="recusar"
+                        class="btn btn-outline min-h-12 w-full sm:w-auto font-semibold"
+                    >
                         Negar e Voltar
-                    </flux:button>
-                    <flux:button wire:click="aceitar" variant="primary" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
-                        Confirmar e Continuar
-                    </flux:button>
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="aceitar"
+                        wire:loading.attr="disabled"
+                        class="btn btn-primary min-h-12 w-full sm:w-auto font-bold gap-2"
+                    >
+                        <x-heroicon-o-check class="size-5" aria-hidden="true" />
+                        <span>Confirmar e Continuar</span>
+                    </button>
                 </div>
             </div>
         </div>

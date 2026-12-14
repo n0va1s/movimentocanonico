@@ -251,7 +251,7 @@ class TestRoutes extends Command
 
     private function deveIgnorar(string $uri): bool
     {
-        foreach (['_ignition', 'sanctum', 'livewire', 'flux', 'up', '_debugbar', 'storage', 'limpar-tudo', 'otimizar-tudo'] as $p) {
+        foreach (['_ignition', 'sanctum', 'livewire', 'up', '_debugbar', 'storage', 'limpar-tudo', 'otimizar-tudo'] as $p) {
             if (str_starts_with($uri, $p)) {
                 return true;
             }

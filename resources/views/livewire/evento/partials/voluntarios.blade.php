@@ -26,12 +26,14 @@ new class extends Component {
 
     public function confirmarTrabalhador(int $idtPessoa): void
     {
-        $idtEquipe     = $this->selectedEquipes[$idtPessoa] ?? null;
-        $coordenador   = (bool) ($this->indCoordenador[$idtPessoa] ?? false);
-        $primeiraVez   = (bool) ($this->indPrimeiraVez[$idtPessoa] ?? false);
+        $idtEquipe   = $this->selectedEquipes[$idtPessoa] ?? null;
+        $coordenador = (bool) ($this->indCoordenador[$idtPessoa] ?? false);
+        $primeiraVez = (bool) ($this->indPrimeiraVez[$idtPessoa] ?? false);
 
         if (!$idtEquipe) {
-            $this->dispatch('notify', message: 'Selecione uma equipe antes de aprovar.', type: 'info');
+            $msg = 'Selecione uma equipe antes de aprovar.';
+            $this->dispatch('notify', message: $msg, type: 'info');
+            $this->dispatch('toast', message: $msg, variant: 'warning');
             return;
         }
 
@@ -41,7 +43,9 @@ new class extends Component {
             ->exists();
 
         if ($jaExiste) {
-            $this->dispatch('notify', message: 'Este voluntário já foi confirmado como trabalhador.', type: 'info');
+            $msg = 'Este voluntário já foi confirmado como trabalhador.';
+            $this->dispatch('notify', message: $msg, type: 'info');
+            $this->dispatch('toast', message: $msg, variant: 'info');
             return;
         }
 
@@ -71,7 +75,9 @@ new class extends Component {
         unset($this->indCoordenador[$idtPessoa]);
         unset($this->indPrimeiraVez[$idtPessoa]);
 
-        $this->dispatch('notify', message: 'Voluntário confirmado como trabalhador!', type: 'sucesso');
+        $msg = 'Voluntário confirmado como trabalhador!';
+        $this->dispatch('notify', message: $msg, type: 'sucesso');
+        $this->dispatch('toast', message: $msg, variant: 'success');
     }
 
     public function recusarTrabalhador(int $idtPessoa): void
@@ -86,7 +92,9 @@ new class extends Component {
         unset($this->indCoordenador[$idtPessoa]);
         unset($this->indPrimeiraVez[$idtPessoa]);
 
-        $this->dispatch('notify', message: 'Voluntário recusado e removido da lista.', type: 'sucesso');
+        $msg = 'Voluntário recusado e removido da lista.';
+        $this->dispatch('notify', message: $msg, type: 'sucesso');
+        $this->dispatch('toast', message: $msg, variant: 'info');
     }
 
     public function with(): array
@@ -122,148 +130,194 @@ new class extends Component {
     }
 }; ?>
 
-<div class="space-y-6">
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
-            <flux:heading size="lg">Triagem de Voluntários</flux:heading>
-            <flux:subheading>Analise os candidatos e aloque-os nas equipes correspondentes.</flux:subheading>
+<div class="space-y-5">
+    {{-- Cabeçalho e Filtros --}}
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
+        <div class="space-y-1">
+            <h2 class="text-lg sm:text-xl font-extrabold text-base-content">Triagem de Voluntários</h2>
+            <p class="text-sm text-base-content/70">
+                Analise os candidatos e aloque-os nas equipes correspondentes.
+            </p>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto sm:items-end">
-            <flux:select label="Equipe de interesse" wire:model.live="equipeFiltroId" icon="funnel" placeholder="Todas as equipes" class="w-full sm:w-48">
-                <option value="">Todas as equipes</option>
-                @foreach ($equipes as $equipe)
-                    <option value="{{ $equipe->idt_equipe }}">{{ $equipe->des_grupo }}</option>
-                @endforeach
-            </flux:select>
+        <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto sm:items-end">
+            <fieldset class="fieldset w-full sm:w-52 p-0">
+                <label for="voluntarios-equipe-filtro" class="fieldset-legend text-xs font-semibold text-base-content/75 py-1">
+                    Equipe de interesse
+                </label>
+                <select
+                    id="voluntarios-equipe-filtro"
+                    wire:model.live="equipeFiltroId"
+                    class="select min-h-12 w-full bg-base-100 border-base-300 focus:border-primary text-base sm:text-sm"
+                >
+                    <option value="">Todas as equipes</option>
+                    @foreach ($equipes as $equipe)
+                        <option value="{{ $equipe->idt_equipe }}">{{ $equipe->des_grupo }}</option>
+                    @endforeach
+                </select>
+            </fieldset>
 
-            <flux:input
-                
-                wire:model.live.debounce.300ms="search"
-                icon="magnifying-glass"
-                placeholder="Nome ou apelido..."
-                class="w-full sm:w-64"
-            />
+            <label class="input min-h-12 w-full sm:w-64 bg-base-100 border-base-300 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary/40 flex items-center gap-2">
+                <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+                <input
+                    type="search"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Nome ou apelido..."
+                    aria-label="Buscar voluntário por nome ou apelido"
+                    class="grow text-base sm:text-sm"
+                />
+            </label>
         </div>
     </div>
 
+    {{-- Grid de Cards de Voluntários --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         @forelse ($voluntarios as $pessoa)
-            <div class="flex flex-col bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-700 overflow-hidden">
+            @php
+                $iniciais = mb_strtoupper(mb_substr($pessoa->nom_pessoa ?? '??', 0, 2));
+            @endphp
+            <article
+                wire:key="voluntario-{{ $pessoa->idt_pessoa }}"
+                class="card bg-base-100 border border-base-300 shadow-xs overflow-hidden flex flex-col"
+            >
+                {{-- Identidade --}}
+                <div class="p-5 flex flex-col items-center text-center border-b border-base-300/70">
+                    @if ($pessoa->foto?->url_foto)
+                        <div class="avatar">
+                            <div class="w-12 rounded-full ring-2 ring-base-300">
+                                <img
+                                    src="{{ asset('storage/' . $pessoa->foto->url_foto) }}"
+                                    alt="{{ $pessoa->nom_pessoa }}"
+                                    loading="lazy"
+                                />
+                            </div>
+                        </div>
+                    @else
+                        <div class="avatar avatar-placeholder">
+                            <div class="w-12 rounded-full bg-primary/15 text-primary text-sm font-extrabold">
+                                <span>{{ $iniciais }}</span>
+                            </div>
+                        </div>
+                    @endif
 
-                <div class="p-5 flex flex-col items-center text-center border-b border-zinc-100 dark:border-zinc-700/50">
-                    <flux:avatar
-                        src="{{ $pessoa->foto?->url_foto ? asset('storage/'.$pessoa->foto->url_foto) : '' }}"
-                        :initials="substr($pessoa->nom_pessoa, 0, 2)"
-                        size="sm"
-                    />
-                    <h3 class="font-bold text-zinc-900 dark:text-white leading-tight mt-2">{{ $pessoa->nom_pessoa }}</h3>
-                    @if($pessoa->nom_apelido)
-                        <p class="text-sm text-zinc-500 italic">"{{ $pessoa->nom_apelido }}"</p>
+                    <h3 class="font-bold text-base-content leading-tight mt-2.5 break-words w-full">
+                        {{ $pessoa->nom_pessoa }}
+                    </h3>
+                    @if ($pessoa->nom_apelido)
+                        <p class="text-sm text-base-content/60 italic mt-0.5">"{{ $pessoa->nom_apelido }}"</p>
                     @endif
                 </div>
 
-                <div class="p-4 space-y-3 flex-grow bg-zinc-50/50 dark:bg-zinc-900/20">
-                    <div class="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
-                        <flux:icon.phone variant="outline" class="size-4" />
-                        <span>{{ $pessoa->tel_pessoa ?? 'Não informado' }}</span>
+                {{-- Contato e Idade --}}
+                <div class="p-4 space-y-2.5 bg-base-200/40">
+                    <div class="flex items-center gap-2.5 text-sm text-base-content/80">
+                        <x-heroicon-o-phone class="size-4 text-primary shrink-0" aria-hidden="true" />
+                        <span class="tabular-nums truncate">{{ $pessoa->tel_pessoa ?? 'Não informado' }}</span>
                     </div>
-                    <div class="flex items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
-                        <flux:icon.calendar variant="outline" class="size-4" />
+                    <div class="flex items-center gap-2.5 text-sm text-base-content/80">
+                        <x-heroicon-o-calendar class="size-4 text-primary shrink-0" aria-hidden="true" />
                         <span>{{ $pessoa->dat_nascimento ? $pessoa->dat_nascimento->age . ' anos' : 'Idade não informada' }}</span>
                     </div>
                 </div>
 
-                <div class="p-4 border-t border-zinc-100 dark:border-zinc-700">
-                    <p class="text-[10px] font-bold uppercase text-zinc-400 mb-2 tracking-wider">Equipes que se candidatou:</p>
-                    <div class="space-y-3">
+                {{-- Equipes candidatadas --}}
+                <div class="p-4 border-t border-base-300/70 flex-grow">
+                    <p class="text-[11px] font-bold uppercase text-base-content/55 mb-2 tracking-wider">
+                        Equipes que se candidatou:
+                    </p>
+                    <div class="space-y-2.5">
                         @forelse ($pessoa->voluntarios as $inscricao)
-                            <div class="bg-white dark:bg-zinc-800 p-2 rounded border border-zinc-200 dark:border-zinc-700 shadow-sm">
-                                <span class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase block mb-1">
+                            <div class="bg-base-200/50 p-2.5 rounded-xl border border-base-300/80">
+                                <span class="badge badge-info badge-soft badge-sm font-bold uppercase">
                                     {{ $inscricao->equipe->des_grupo }}
                                 </span>
-                                @if($inscricao->txt_habilidade)
-                                    <p class="text-xs text-zinc-500 leading-relaxed italic border-t border-zinc-100 dark:border-zinc-700 mt-1 pt-1">
+                                @if ($inscricao->txt_habilidade)
+                                    <p class="text-xs text-base-content/70 leading-relaxed italic border-t border-base-300/70 mt-2 pt-1.5">
                                         "{{ $inscricao->txt_habilidade }}"
                                     </p>
                                 @endif
                             </div>
                         @empty
-                            <p class="text-xs text-zinc-400">Nenhuma inscrição registrada para este evento.</p>
+                            <p class="text-xs text-base-content/50">Nenhuma inscrição registrada para este evento.</p>
                         @endforelse
                     </div>
                 </div>
 
-                <div class="p-4 border-t border-zinc-100 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50 flex flex-col gap-2">
-                    <p class="text-[10px] font-bold uppercase text-zinc-400 mb-0.5 tracking-wider">Aprovar candidato:</p>
+                {{-- Aprovação --}}
+                <div class="p-4 border-t border-base-300 bg-base-200/60 flex flex-col gap-2.5">
+                    <p class="text-[11px] font-bold uppercase text-base-content/60 tracking-wider">
+                        Aprovar candidato:
+                    </p>
 
                     {{-- Coordenador --}}
-                    <label class="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
+                    <label class="flex items-center gap-2.5 min-h-10 text-xs font-medium text-base-content cursor-pointer select-none">
                         <input type="hidden" wire:model="indCoordenador.{{ $pessoa->idt_pessoa }}" value="0">
                         <input
                             type="checkbox"
                             wire:model="indCoordenador.{{ $pessoa->idt_pessoa }}"
                             value="1"
                             id="ind_coordenador_{{ $pessoa->idt_pessoa }}"
-                            class="w-4 h-4 rounded border-zinc-300 dark:border-zinc-600 text-blue-600 focus:ring-blue-500"
+                            class="checkbox checkbox-primary checkbox-sm"
                         >
-                        Coordenador(a)
+                        <span>Coordenador(a)</span>
                     </label>
 
                     {{-- Primeira vez --}}
-                    <label class="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none">
+                    <label class="flex items-center gap-2.5 min-h-10 text-xs font-medium text-base-content cursor-pointer select-none">
                         <input type="hidden" wire:model="indPrimeiraVez.{{ $pessoa->idt_pessoa }}" value="0">
                         <input
                             type="checkbox"
                             wire:model="indPrimeiraVez.{{ $pessoa->idt_pessoa }}"
                             value="1"
                             id="ind_primeira_vez_{{ $pessoa->idt_pessoa }}"
-                            class="w-4 h-4 rounded border-zinc-300 dark:border-zinc-600 text-blue-600 focus:ring-blue-500"
+                            class="checkbox checkbox-primary checkbox-sm"
                         >
-                        Primeira vez
+                        <span>Primeira vez</span>
                     </label>
 
-                    <select wire:model="selectedEquipes.{{ $pessoa->idt_pessoa }}" class="w-full p-2 text-xs border border-zinc-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                    <select
+                        wire:model="selectedEquipes.{{ $pessoa->idt_pessoa }}"
+                        aria-label="Selecionar equipe para {{ $pessoa->nom_pessoa }}"
+                        class="select select-sm min-h-12 w-full bg-base-100 border-base-300 focus:border-primary text-sm"
+                    >
                         <option value="">Selecione a equipe...</option>
                         @foreach ($equipes as $equipe)
                             <option value="{{ $equipe->idt_equipe }}">{{ $equipe->des_grupo }}</option>
                         @endforeach
                     </select>
-                    
-                    <flux:button 
-                        size="sm" 
-                        variant="primary" 
-                        class="w-full text-xs justify-center" 
-                        icon="check"
+
+                    <button
+                        type="button"
                         wire:click="confirmarTrabalhador({{ $pessoa->idt_pessoa }})"
+                        class="btn btn-primary min-h-12 w-full gap-2 font-bold"
                     >
-                        Aprovar
-                    </flux:button>
+                        <x-heroicon-o-check class="size-5 shrink-0" aria-hidden="true" />
+                        <span>Aprovar</span>
+                    </button>
                 </div>
 
-                <div class="p-3 bg-zinc-50 dark:bg-zinc-900/50 border-t border-zinc-100 dark:border-zinc-700 flex justify-between gap-2">
-                    <flux:button 
-                        size="sm" 
-                        variant="ghost" 
-                        color="red" 
-                        class="w-full text-xs" 
-                        icon="trash"
+                {{-- Recusar --}}
+                <div class="p-3 bg-base-200/40 border-t border-base-300">
+                    <button
+                        type="button"
                         wire:click="recusarTrabalhador({{ $pessoa->idt_pessoa }})"
                         wire:confirm="Tem certeza que deseja recusar e excluir este voluntário da lista?"
+                        class="btn btn-ghost min-h-12 w-full text-error hover:bg-error/10 gap-2 font-semibold"
                     >
-                        Recusar
-                    </flux:button>
+                        <x-heroicon-o-trash class="size-4 shrink-0" aria-hidden="true" />
+                        <span>Recusar</span>
+                    </button>
                 </div>
-            </div>
+            </article>
         @empty
-            <div class="col-span-full py-12 flex flex-col items-center justify-center border-2 border-dashed border-zinc-200 dark:border-zinc-700 rounded-xl">
-                <flux:icon.users class="size-12 text-zinc-300 mb-4" />
-                <p class="text-zinc-500">Nenhum voluntário pendente de triagem.</p>
+            <div class="col-span-full py-12 px-4 flex flex-col items-center justify-center border-2 border-dashed border-base-300 rounded-box text-center">
+                <x-heroicon-o-users class="size-12 text-base-content/30 mb-3" aria-hidden="true" />
+                <p class="text-sm text-base-content/60">Nenhum voluntário pendente de triagem.</p>
             </div>
         @endforelse
     </div>
 
-    <div class="mt-6">
+    <div class="mt-4">
         {{ $voluntarios->links(data: ['scrollTo' => false]) }}
     </div>
 </div>

@@ -1,19 +1,6 @@
 <x-layouts.public.header :title="$title ?? null">
-    <flux:main>
-        <flux:toast />
-
-        @if (session()->has('success'))
-            <div x-data x-init="$dispatch('toast-show', { slots: { text: '{{ session('success') }}' }, dataset: { variant: 'success' } })"></div>
-        @endif
-
-        @if (session()->has('error'))
-            <div x-data x-init="$dispatch('toast-show', { slots: { text: '{{ session('error') }}' }, dataset: { variant: 'danger' } })"></div>
-        @endif
-
-        @if ($errors->any())
-            <div x-data x-init="$dispatch('toast-show', { slots: { text: 'Por favor, verifique os erros no formulário.' }, dataset: { variant: 'danger' } })"></div>
-        @endif
-
+    <main id="main-content" class="flex-1 w-full pb-24 lg:pb-0" tabindex="-1">
+        <x-ui.toast />
         {{ $slot }}
-    </flux:main>
+    </main>
 </x-layouts.public.header>

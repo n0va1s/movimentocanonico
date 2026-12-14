@@ -19,7 +19,7 @@ new class extends Component {
     public function with(): array
     {
         $movimentos = collect();
-        
+
         if ($this->paroquiaId) {
             $movimentos = TipoMovimento::where('idt_paroquia', $this->paroquiaId)
                 ->orderBy('idt_movimento')
@@ -32,18 +32,27 @@ new class extends Component {
     }
 }; ?>
 
-<section class="text-center space-y-8 mt-16 w-full">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <h2 class="text-3xl font-bold text-gray-800 dark:text-white">
-            Nossos Movimentos
-        </h2>
+<section aria-labelledby="movimentos-title" class="w-full max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <h2 id="movimentos-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content">
+                Nossos Movimentos
+            </h2>
+            <p class="text-sm text-base-content/70 mt-1">
+                Escolha um movimento com inscrições abertas para preencher sua ficha.
+            </p>
+        </div>
 
         {{-- Seleção de Paróquia --}}
-        @if($paroquias->isNotEmpty())
-            <div class="w-full md:w-auto">
+        @if ($paroquias->isNotEmpty())
+            <div class="w-full sm:w-72 shrink-0">
                 <label for="paroquiaId" class="sr-only">Selecione a Paróquia</label>
-                <select wire:model.live="paroquiaId" id="paroquiaId" class="w-full md:w-64 rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-4 py-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm transition">
-                    @foreach($paroquias as $paroquia)
+                <select
+                    wire:model.live="paroquiaId"
+                    id="paroquiaId"
+                    class="select w-full min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary"
+                >
+                    @foreach ($paroquias as $paroquia)
                         <option value="{{ $paroquia->idt_paroquia }}">{{ $paroquia->nom_paroquia }}</option>
                     @endforeach
                 </select>
@@ -52,79 +61,87 @@ new class extends Component {
     </div>
 
     {{-- Grid de Movimentos --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto my-16 px-4" wire:loading.class="opacity-50">
-        @forelse($movimentos as $movimento)
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6" wire:loading.class="opacity-60 transition-opacity">
+        @forelse ($movimentos as $movimento)
             @php
-                // Processamento da imagem
                 $imagem = null;
                 if ($movimento->med_logo) {
-                    if (str_starts_with($movimento->med_logo, 'http')) {
-                        $imagem = $movimento->med_logo;
-                    } else {
-                        $imagem = \Illuminate\Support\Facades\Storage::url($movimento->med_logo);
-                    }
+                    $imagem = str_starts_with($movimento->med_logo, 'http')
+                        ? $movimento->med_logo
+                        : \Illuminate\Support\Facades\Storage::url($movimento->med_logo);
                 }
 
-                // Cor do título baseado na sigla conhecida (opcional, fallback genérico)
-                $corTitulo = match (strtoupper($movimento->des_sigla)) {
-                    'VEM' => 'text-blue-600 dark:text-blue-400',
-                    'SEGUE-ME' => 'text-orange-600 dark:text-orange-400',
-                    'ECC' => 'text-green-600 dark:text-green-400',
-                    default => 'text-indigo-600 dark:text-indigo-400',
+                $siglaUpper = strtoupper($movimento->des_sigla);
+                $corTitulo = match ($siglaUpper) {
+                    'VEM' => 'text-info',
+                    'SEGUE-ME' => 'text-warning',
+                    'ECC' => 'text-success',
+                    default => 'text-primary',
                 };
-                
 
-                // Link para a ficha pública, se existir rota para a sigla
-                // O fallback leva pra home caso não encontre
-                $siglaRoute = match (strtoupper($movimento->des_sigla)) {
+                $siglaRoute = match ($siglaUpper) {
                     'SEGUE-ME' => 'sgm',
                     default => strtolower($movimento->des_sigla),
                 };
-                
-                $rotaInscricao = \Illuminate\Support\Facades\Route::has("home.ficha.{$siglaRoute}") 
-                    ? route("home.ficha.{$siglaRoute}") 
+
+                $rotaInscricao = \Illuminate\Support\Facades\Route::has("home.ficha.{$siglaRoute}")
+                    ? route("home.ficha.{$siglaRoute}")
                     : null;
             @endphp
 
-            <div class="border border-gray-300 dark:border-gray-700 rounded-xl p-6 flex flex-col justify-between shadow-sm dark:bg-gray-800 transition hover:shadow-md">
-                <div>
-                    @if($imagem)
-                        <img src="{{ $imagem }}" class="w-full h-64 md:h-30 object-contain flex-shrink-0 rounded-2xl mb-4 bg-gray-50 dark:bg-gray-900" alt="Logo {{ $movimento->nom_movimento }}">
-                    @else
-                        <div class="w-full h-64 md:h-30 flex-shrink-0 rounded-2xl mb-4 bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400">
-                            <flux:icon.photo class="w-16 h-16 opacity-50" />
+            <article class="card bg-base-100 border border-base-300 hover:border-primary/40 shadow-xs transition-colors overflow-hidden">
+                <div class="card-body p-5 sm:p-6 justify-between gap-5">
+                    <div class="space-y-4 text-center">
+                        @if ($imagem)
+                            <div class="w-full h-44 sm:h-40 rounded-2xl bg-base-200 border border-base-300/60 p-3 flex items-center justify-center overflow-hidden">
+                                <img
+                                    src="{{ $imagem }}"
+                                    class="max-h-full max-w-full object-contain"
+                                    alt="Logo {{ $movimento->nom_movimento }}"
+                                    loading="lazy"
+                                />
+                            </div>
+                        @else
+                            <div class="w-full h-44 sm:h-40 rounded-2xl bg-base-200 border border-base-300/60 flex items-center justify-center text-base-content/30">
+                                <x-heroicon-o-photo class="size-14" aria-hidden="true" />
+                            </div>
+                        @endif
+
+                        <div>
+                            <h3 class="text-xl font-extrabold {{ $corTitulo }}">
+                                {{ $movimento->des_sigla }}
+                            </h3>
+                            <p class="text-sm text-base-content/75 mt-1">
+                                {{ $movimento->nom_movimento }}
+                            </p>
                         </div>
-                    @endif
+                    </div>
 
-                    <h3 class="text-xl font-bold {{ $corTitulo }}">{{ $movimento->des_sigla }}</h3>
-                    <p class="text-gray-600 dark:text-gray-300 mt-2">{{ $movimento->nom_movimento }}</p>
-                </div>
-
-                <div class="mt-4">
-                    @if ($movimento->ind_inscricao_aberta && $rotaInscricao)
-                        <a href="{{ $rotaInscricao }}"
-                            class="inline-block bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 border-none shadow-md text-white font-semibold px-4 py-2 rounded-md transition text-center w-full">
-                            Preencher Ficha
-                        </a>
-                    @else
-                        <!-- NOVO Badge Premium de Esgotado / Fechado -->
-                        <div class="relative w-full">
-                            <div class="w-full inline-flex justify-center items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-red-600 to-red-700 dark:from-red-700 dark:to-red-800 text-white font-bold rounded-md shadow-lg border-2 border-red-500 dark:border-red-600 animate-pulse-subtle">
-                                <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                                </svg>
-                                <div class="flex flex-col leading-tight text-left">
-                                    <span class="text-sm uppercase tracking-wider">✓ Encerrado</span>
-                                    <span class="text-xs font-normal opacity-90">Aguarde o próximo</span>
+                    <div class="pt-1">
+                        @if ($movimento->ind_inscricao_aberta && $rotaInscricao)
+                            <a href="{{ $rotaInscricao }}" class="btn btn-primary min-h-12 w-full font-bold gap-2">
+                                <x-heroicon-o-pencil-square class="size-5" aria-hidden="true" />
+                                <span>Preencher Ficha</span>
+                            </a>
+                        @else
+                            <div class="flex items-center justify-center gap-2.5 min-h-12 px-4 py-2 rounded-xl bg-error/10 border border-error/25 text-error">
+                                <x-heroicon-s-lock-closed class="size-4 shrink-0" aria-hidden="true" />
+                                <div class="text-left leading-tight">
+                                    <p class="text-xs font-extrabold uppercase tracking-wider">Encerrado</p>
+                                    <p class="text-[11px] opacity-80">Aguarde o próximo</p>
                                 </div>
                             </div>
-                        </div>
-                    @endif
+                        @endif
+                    </div>
                 </div>
-            </div>
+            </article>
         @empty
-            <div class="col-span-1 md:col-span-3 text-center py-12 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
-                Nenhum movimento cadastrado para esta paróquia.
+            <div class="md:col-span-3">
+                <x-sem-registro
+                    icon="sparkles"
+                    title="Nenhum movimento disponível"
+                    description="Nenhum movimento cadastrado para esta paróquia."
+                />
             </div>
         @endforelse
     </div>

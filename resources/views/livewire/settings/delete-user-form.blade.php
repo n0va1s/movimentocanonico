@@ -22,37 +22,51 @@ new class extends Component {
     }
 }; ?>
 
-<section class="mt-10 space-y-6">
-    <div class="relative mb-5">
-        <flux:heading>{{ __('Excluir sua conta') }}</flux:heading>
-        <flux:subheading>{{ __('Excluir sua conta e todos os seus recursos') }}</flux:subheading>
+<section class="space-y-4">
+    <div>
+        <h3 class="text-base font-extrabold text-error">{{ __('Excluir sua conta') }}</h3>
+        <p class="text-sm text-base-content/65 mt-0.5">{{ __('Excluir sua conta e todos os seus recursos') }}</p>
     </div>
 
-    <flux:modal.trigger name="confirm-user-deletion">
-        <flux:button variant="danger" x-data="" x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')">
-            {{ __('Excluir sua conta') }}
-        </flux:button>
-    </flux:modal.trigger>
+    <button
+        type="button"
+        onclick="document.getElementById('sheet-confirm-user-deletion').showModal()"
+        class="btn btn-error btn-outline min-h-12 w-full sm:w-auto font-bold"
+    >
+        <x-heroicon-o-trash class="size-5" aria-hidden="true" />
+        {{ __('Excluir sua conta') }}
+    </button>
 
-    <flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
-        <form wire:submit="deleteUser" class="space-y-6">
-            <div>
-                <flux:heading size="lg">{{ __('Tem certeza que deseja deletar sua conta?') }}</flux:heading>
+    <x-ui.sheet
+        id="sheet-confirm-user-deletion"
+        :title="__('Tem certeza que deseja deletar sua conta?')"
+    >
+        <form wire:submit="deleteUser" class="space-y-4">
+            <p class="text-sm text-base-content/75">
+                {{ __('Uma vez que sua conta for excluída, todos os seus recursos e dados serão permanentemente deletados. Por favor, insira sua senha para confirmar que deseja deletar sua conta permanentemente.') }}
+            </p>
 
-                <flux:subheading>
-                    {{ __('Uma vez que sua conta for excluída, todos os seus recursos e dados serão permanentemente deletados. Por favor, insira sua senha para confirmar que deseja deletar sua conta permanentemente.') }}
-                </flux:subheading>
-            </div>
+            <x-ui.input
+                wire:model="password"
+                :label="__('Senha')"
+                type="password"
+                autocomplete="current-password"
+                viewable
+            />
 
-            <flux:input wire:model="password" :label="__('Password')" type="password" />
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+                <button
+                    type="button"
+                    onclick="document.getElementById('sheet-confirm-user-deletion').close()"
+                    class="btn btn-ghost min-h-12 border border-base-300"
+                >
+                    {{ __('Cancelar') }}
+                </button>
 
-            <div class="flex justify-end space-x-2 rtl:space-x-reverse">
-                <flux:modal.close>
-                    <flux:button variant="filled">{{ __('Cancelar') }}</flux:button>
-                </flux:modal.close>
-
-                <flux:button variant="danger" type="submit">{{ __('Excluir conta') }}</flux:button>
+                <button type="submit" wire:loading.attr="disabled" class="btn btn-error min-h-12 font-bold">
+                    {{ __('Excluir conta') }}
+                </button>
             </div>
         </form>
-    </flux:modal>
+    </x-ui.sheet>
 </section>

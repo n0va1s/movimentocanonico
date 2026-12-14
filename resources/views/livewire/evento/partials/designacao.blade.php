@@ -142,16 +142,21 @@ new class extends Component {
     }
 }; ?>
 
-<div class="space-y-4">
+<div class="space-y-5">
+    {{-- Cabeçalho --}}
     <div>
-        <flux:heading size="lg">Designação e Acompanhamento de Visitas</flux:heading>
-        <flux:subheading>Atribua os visitadores e acompanhe a situação do contato das fichas selecionadas para o evento.</flux:subheading>
+        <h2 class="text-lg sm:text-xl font-extrabold text-base-content">Designação e Acompanhamento de Visitas</h2>
+        <p class="text-sm text-base-content/70 mt-0.5">Atribua os visitadores e acompanhe a situação do contato das fichas selecionadas para o evento.</p>
     </div>
 
     {{-- Filtros e Busca --}}
-    <div class="flex flex-col sm:flex-row gap-4 bg-zinc-50 dark:bg-zinc-900/50 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 items-center justify-between">
+    <div class="flex flex-col sm:flex-row gap-3 bg-base-200/70 p-4 rounded-box border border-base-300 items-stretch sm:items-center justify-between">
         <div class="w-full sm:w-72">
-            <flux:select wire:model.live="visitadorFiltro" placeholder="Filtrar por Visitador" size="sm">
+            <select
+                wire:model.live="visitadorFiltro"
+                aria-label="Filtrar por Visitador"
+                class="select w-full min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary/40"
+            >
                 <option value="">Todos os Visitadores</option>
                 <option value="sem">Sem responsável designado</option>
                 @foreach ($visitadores as $v)
@@ -163,51 +168,62 @@ new class extends Component {
                     @endphp
                     <option value="{{ $v->idt_pessoa }}">{{ $nomeLabel }}</option>
                 @endforeach
-            </flux:select>
+            </select>
         </div>
 
-        <div class="w-full sm:w-72">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Buscar candidato..." size="sm" />
-        </div>
+        <label class="input w-full sm:w-72 min-h-12 bg-base-100 border-base-300 flex items-center gap-2 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary/40">
+            <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Buscar candidato..."
+                aria-label="Buscar candidato"
+                class="grow text-base sm:text-sm"
+            />
+        </label>
     </div>
 
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>Candidato</flux:table.column>
-            <flux:table.column>Endereço do Candidato</flux:table.column>
-            <flux:table.column>Responsável pela Visitação (Casal / Visitador)</flux:table.column>
-            <flux:table.column>Situação</flux:table.column>
-            <flux:table.column align="end">Ações</flux:table.column>
-        </flux:table.columns>
-
-        <flux:table.rows>
-            @forelse ($fichas as $ficha)
-            <flux:table.row :key="'designar-ficha-'.$ficha->idt_ficha">
-                {{-- Candidato --}}
-                <flux:table.cell>
-                    <div class="font-medium text-zinc-900 dark:text-white">{{ $ficha->nom_candidato }}</div>
-                    <div class="text-xs text-zinc-500">
-                        {{ $ficha->nom_apelido ?: 'Sem apelido' }}
-                        @if($ficha->dat_nascimento)
-                            <span class="text-zinc-400"> • {{ \Carbon\Carbon::parse($ficha->dat_nascimento)->age }} anos</span>
-                        @endif
+    {{-- Lista Mobile (Cards) --}}
+    <div class="space-y-3 lg:hidden" aria-live="polite">
+        @forelse ($fichas as $ficha)
+            @php
+                $style = $ficha->tip_situacao->badge();
+                $rotas = $this->rotasPorMovimento($ficha);
+            @endphp
+            <article
+                wire:key="designar-ficha-mobile-{{ $ficha->idt_ficha }}"
+                class="card bg-base-100 border border-base-300 shadow-xs"
+            >
+                <div class="card-body p-4 gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-base-content truncate">{{ $ficha->nom_candidato }}</h3>
+                            <p class="text-xs text-base-content/60 mt-0.5">
+                                {{ $ficha->nom_apelido ?: 'Sem apelido' }}
+                                @if($ficha->dat_nascimento)
+                                    <span> • {{ \Carbon\Carbon::parse($ficha->dat_nascimento)->age }} anos</span>
+                                @endif
+                            </p>
+                        </div>
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0 {{ $style['light'] }} border">
+                            {{ $ficha->tip_situacao->label() }}
+                        </span>
                     </div>
-                </flux:table.cell>
 
-                {{-- Endereço do Candidato --}}
-                <flux:table.cell>
-                    <div class="text-sm text-zinc-700 dark:text-zinc-300 max-w-sm truncate" title="{{ $ficha->des_endereco }}">
-                        {{ $ficha->des_endereco ?: 'Endereço não informado' }}
+                    <div class="flex items-start gap-2 text-sm text-base-content/75">
+                        <x-heroicon-o-map-pin class="size-4 text-base-content/50 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span class="break-words">{{ $ficha->des_endereco ?: 'Endereço não informado' }}</span>
                     </div>
-                </flux:table.cell>
 
-                {{-- Visitador Dropdown --}}
-                <flux:table.cell>
-                    <div class="w-full max-w-md">
-                        <flux:select
+                    <div class="space-y-1.5">
+                        <label for="visitador-mobile-{{ $ficha->idt_ficha }}" class="text-xs font-semibold text-base-content/70 block">
+                            Responsável pela Visitação (Casal / Visitador)
+                        </label>
+                        <select
+                            id="visitador-mobile-{{ $ficha->idt_ficha }}"
                             wire:change="atualizarVisitador({{ $ficha->idt_ficha }}, $event.target.value)"
-                            size="sm"
-                            placeholder="Sem responsável designado">
+                            class="select w-full min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary/40"
+                        >
                             <option value="">Sem responsável designado</option>
                             @foreach ($visitadores as $v)
                                 @php
@@ -223,56 +239,143 @@ new class extends Component {
                                     {{ $nomeLabel }}
                                 </option>
                             @endforeach
-                        </flux:select>
+                        </select>
                     </div>
-                </flux:table.cell>
 
-                {{-- Situação --}}
-                <flux:table.cell>
+                    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-base-300/70">
+                        <a
+                            href="{{ route($rotas['show'], $ficha) }}"
+                            class="btn btn-ghost min-h-12 gap-2 text-base-content"
+                            title="Ver Detalhes"
+                        >
+                            <x-heroicon-o-eye class="size-5" aria-hidden="true" />
+                            <span>Detalhes</span>
+                        </a>
+                        <a
+                            href="{{ route($rotas['edit'], $ficha) }}"
+                            class="btn btn-ghost min-h-12 gap-2 text-base-content"
+                            title="Editar Ficha"
+                        >
+                            <x-heroicon-o-pencil-square class="size-5" aria-hidden="true" />
+                            <span>Editar</span>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        @empty
+            <div class="card bg-base-100 border border-base-300 py-12 px-4 text-center items-center">
+                <x-heroicon-o-document-magnifying-glass class="size-12 text-base-content/30 mb-2" aria-hidden="true" />
+                <p class="text-sm font-medium text-base-content/60">Nenhuma ficha de visitação encontrada.</p>
+            </div>
+        @endforelse
+    </div>
+
+    {{-- Tabela Desktop --}}
+    <div class="hidden lg:block overflow-x-auto rounded-box border border-base-300 bg-base-100 shadow-xs" aria-live="polite">
+        <table class="table w-full">
+            <thead class="bg-base-200/70 text-base-content">
+                <tr>
+                    <th scope="col">Candidato</th>
+                    <th scope="col">Endereço do Candidato</th>
+                    <th scope="col">Responsável pela Visitação (Casal / Visitador)</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col" class="text-right">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($fichas as $ficha)
                     @php
                         $style = $ficha->tip_situacao->badge();
+                        $rotas = $this->rotasPorMovimento($ficha);
                     @endphp
-                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-2xs font-bold {{ $style['light'] }} border">
-                        {{ $ficha->tip_situacao->label() }}
-                    </span>
-                </flux:table.cell>
+                    <tr wire:key="designar-ficha-{{ $ficha->idt_ficha }}" class="hover:bg-base-200/40">
+                        {{-- Candidato --}}
+                        <td>
+                            <div class="font-semibold text-base-content">{{ $ficha->nom_candidato }}</div>
+                            <div class="text-xs text-base-content/60">
+                                {{ $ficha->nom_apelido ?: 'Sem apelido' }}
+                                @if($ficha->dat_nascimento)
+                                    <span class="text-base-content/50"> • {{ \Carbon\Carbon::parse($ficha->dat_nascimento)->age }} anos</span>
+                                @endif
+                            </div>
+                        </td>
 
-                {{-- Ações --}}
-                <flux:table.cell align="end">
-                    <div class="flex justify-end gap-2">
-                        @php
-                            $rotas = $this->rotasPorMovimento($ficha);
-                        @endphp
+                        {{-- Endereço do Candidato --}}
+                        <td>
+                            <div class="text-sm text-base-content/80 max-w-xs truncate" title="{{ $ficha->des_endereco }}">
+                                {{ $ficha->des_endereco ?: 'Endereço não informado' }}
+                            </div>
+                        </td>
 
-                        <flux:button
-                            variant="ghost"
-                            size="sm"
-                            icon="eye"
-                            href="{{ route($rotas['show'], $ficha) }}"
-                            title="Ver Detalhes"
-                        />
-                        <flux:button
-                            variant="ghost"
-                            size="sm"
-                            icon="pencil-square"
-                            href="{{ route($rotas['edit'], $ficha) }}"
-                            title="Editar Ficha"
-                        />
-                    </div>
-                </flux:table.cell>
-            </flux:table.row>
-            @empty
-            <flux:table.row>
-                <flux:table.cell colspan="5" class="text-center py-12">
-                    <div class="flex flex-col items-center">
-                        <flux:icon.document-magnifying-glass class="w-12 h-12 text-zinc-300 mb-2" />
-                        <flux:text>Nenhuma ficha de visitação encontrada.</flux:text>
-                    </div>
-                </flux:table.cell>
-            </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                        {{-- Visitador Dropdown --}}
+                        <td>
+                            <div class="w-full max-w-md">
+                                <select
+                                    wire:change="atualizarVisitador({{ $ficha->idt_ficha }}, $event.target.value)"
+                                    aria-label="Responsável pela visitação de {{ $ficha->nom_candidato }}"
+                                    class="select select-sm w-full min-h-10 bg-base-100 border-base-300 focus:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary/40"
+                                >
+                                    <option value="">Sem responsável designado</option>
+                                    @foreach ($visitadores as $v)
+                                        @php
+                                            $nomeLabel = $v->nom_pessoa;
+                                            if ($v->parceiro) {
+                                                $nomeLabel .= ' & ' . $v->parceiro->nom_pessoa;
+                                            }
+                                            if ($v->des_endereco) {
+                                                $nomeLabel .= ' — ' . $v->des_endereco;
+                                            }
+                                        @endphp
+                                        <option value="{{ $v->idt_pessoa }}" @selected($ficha->idt_pessoa_visitacao == $v->idt_pessoa || ($v->idt_parceiro && $ficha->idt_pessoa_visitacao == $v->idt_parceiro))>
+                                            {{ $nomeLabel }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </td>
+
+                        {{-- Situação --}}
+                        <td>
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold {{ $style['light'] }} border">
+                                {{ $ficha->tip_situacao->label() }}
+                            </span>
+                        </td>
+
+                        {{-- Ações --}}
+                        <td class="text-right">
+                            <div class="flex justify-end gap-1">
+                                <a
+                                    href="{{ route($rotas['show'], $ficha) }}"
+                                    class="btn btn-ghost btn-square min-h-11 min-w-11 text-base-content/70 hover:text-primary"
+                                    title="Ver Detalhes"
+                                    aria-label="Ver detalhes de {{ $ficha->nom_candidato }}"
+                                >
+                                    <x-heroicon-o-eye class="size-5" aria-hidden="true" />
+                                </a>
+                                <a
+                                    href="{{ route($rotas['edit'], $ficha) }}"
+                                    class="btn btn-ghost btn-square min-h-11 min-w-11 text-base-content/70 hover:text-primary"
+                                    title="Editar Ficha"
+                                    aria-label="Editar ficha de {{ $ficha->nom_candidato }}"
+                                >
+                                    <x-heroicon-o-pencil-square class="size-5" aria-hidden="true" />
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center py-12">
+                            <div class="flex flex-col items-center">
+                                <x-heroicon-o-document-magnifying-glass class="size-12 text-base-content/30 mb-2" aria-hidden="true" />
+                                <p class="text-sm font-medium text-base-content/60">Nenhuma ficha de visitação encontrada.</p>
+                            </div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
     <div class="mt-4">
         {{ $fichas->links(data: ['scrollTo' => false]) }}

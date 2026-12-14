@@ -34,24 +34,24 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="mt-4 flex flex-col gap-6">
-    <flux:text class="text-center">
+<div class="flex flex-col gap-5">
+    <p class="text-center text-sm text-base-content/80">
         {{ __('Por favor, verifique seu e-mail clicando no link que acabamos de enviar para você.') }}
-    </flux:text>
+    </p>
 
     @if (session('status') == 'verification-link-sent')
-        <flux:text class="text-center font-medium !dark:text-green-400 !text-green-600">
-            {{ __('Um novo link de verificação foi enviado para o e-mail que você forneceu durante o registro.') }}
-        </flux:text>
+        <div role="status" class="alert alert-success alert-soft text-sm font-medium text-center">
+            <span>{{ __('Um novo link de verificação foi enviado para o e-mail que você forneceu durante o registro.') }}</span>
+        </div>
     @endif
 
-    <div class="flex flex-col items-center justify-between space-y-3">
-        <flux:button wire:click="sendVerification" variant="primary" class="w-full">
+    <div class="flex flex-col items-center gap-3">
+        <button type="button" wire:click="sendVerification" class="btn btn-primary min-h-12 w-full font-bold">
             {{ __('Resend verification email') }}
-        </flux:button>
+        </button>
 
-        <flux:link class="text-sm cursor-pointer" wire:click="logout">
+        <button type="button" wire:click="logout" class="btn btn-ghost btn-sm min-h-11 text-base-content/70">
             {{ __('Sair') }}
-        </flux:link>
+        </button>
     </div>
 </div>

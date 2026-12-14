@@ -22,29 +22,32 @@ new #[Layout('components.layouts.auth')] class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-5">
     <x-auth-header :title="__('Esqueceu sua senha?')" :description="__('Digite seu e-mail para receber um link de redefinição de senha')" />
 
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-6">
-        <!-- Email Address -->
-        <flux:input
+    <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-4">
+        <x-ui.input
             wire:model="email"
             :label="__('E-mail')"
             type="email"
             required
             autofocus
+            autocomplete="email"
             placeholder="email@exemplo.com"
-            viewable
         />
 
-        <flux:button variant="primary" type="submit" class="w-full">{{ __('Enviar link de redefinição de senha') }}</flux:button>
+        <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full font-bold">
+            {{ __('Enviar link de redefinição de senha') }}
+        </button>
     </form>
 
-    <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-400">
+    <div class="text-center text-sm text-base-content/70">
         {{ __('Ou, retornar para') }}
-        <flux:link :href="route('login')" wire:navigate>{{ __('Entrar') }}</flux:link>
+        <a class="link link-primary link-hover font-bold" href="{{ route('login') }}" wire:navigate>
+            {{ __('Entrar') }}
+        </a>
     </div>
 </div>

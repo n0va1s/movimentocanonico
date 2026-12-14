@@ -65,7 +65,7 @@ new class extends Component {
                     \App\Enums\CorTroca::VERDE => 'text-green-600 dark:text-green-400 font-semibold',
                     \App\Enums\CorTroca::AMARELA => 'text-amber-600 dark:text-amber-400 font-semibold',
                     \App\Enums\CorTroca::LARANJA => 'text-orange-600 dark:text-orange-400 font-semibold',
-                    default => 'text-zinc-500 dark:text-zinc-400 font-medium',
+                    default => 'text-base-content/60 font-medium',
                 };
 
                 $items[] = [
@@ -105,7 +105,7 @@ new class extends Component {
                     'nascimento'      => $t->pessoa->dat_nascimento,
                     'ind_presente'    => (bool) $t->ind_presente,
                     'grupo'           => $t->equipe ? $t->equipe->des_grupo : 'Sem Equipe',
-                    'grupo_cor_class' => 'text-zinc-500 dark:text-zinc-400 font-medium',
+                    'grupo_cor_class' => 'text-base-content/60 font-medium',
                     'ind_coordenador' => (bool) $t->ind_coordenador,
                 ];
             }
@@ -126,130 +126,225 @@ new class extends Component {
 <div class="space-y-6">
 
     {{-- Cabeçalho --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+    @php
+        $lista      = $this->lista;
+        $total      = count($lista);
+        $presentes  = count(array_filter($lista, fn($i) => $i['ind_presente']));
+    @endphp
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4">
         <div>
-            <flux:heading size="lg">Controle de Presença</flux:heading>
-            @php
-                $lista      = $this->lista;
-                $total      = count($lista);
-                $presentes  = count(array_filter($lista, fn($i) => $i['ind_presente']));
-            @endphp
-            <flux:subheading>{{ $presentes }} presente(s) de {{ $total }} pessoa(s)</flux:subheading>
+            <h2 class="text-lg sm:text-xl font-extrabold text-base-content">Controle de Presença</h2>
+            <p class="text-sm text-base-content/70 mt-0.5 tabular-nums">{{ $presentes }} presente(s) de {{ $total }} pessoa(s)</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto sm:items-end">
-            <flux:select label="Equipe" wire:model.live="equipeFiltroId" placeholder="Todas" class="w-full sm:w-48">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto sm:items-end">
+            <x-ui.select label="Equipe" wire:model.live="equipeFiltroId" class="w-full lg:w-44">
                 <option value="">Todas as equipes</option>
                 @foreach ($equipes as $eq)
                     <option value="{{ $eq->idt_equipe }}">{{ $eq->des_grupo }}</option>
                 @endforeach
-            </flux:select>
+            </x-ui.select>
 
-            <flux:select label="Grupo" wire:model.live="grupoFiltro" placeholder="Todos" class="w-full sm:w-48">
+            <x-ui.select label="Grupo" wire:model.live="grupoFiltro" class="w-full lg:w-44">
                 <option value="">Todos os grupos</option>
                 <option value="vermelha">Vermelha</option>
                 <option value="azul">Azul</option>
                 <option value="verde">Verde</option>
                 <option value="amarela">Amarela</option>
                 <option value="laranja">Laranja</option>
-            </flux:select>
+            </x-ui.select>
 
-            <flux:input
-                label="Busca"
-                wire:model.live.debounce.300ms="search"
-                icon="magnifying-glass"
-                placeholder="Nome ou apelido..."
-                class="w-full sm:w-56"
-            />
+            <fieldset class="fieldset w-full lg:w-56 p-0">
+                <label for="presenca-search" class="fieldset-legend text-sm font-semibold text-base-content py-1">
+                    <span>Busca</span>
+                </label>
+                <label class="input w-full min-h-12 bg-base-100 border-base-300 flex items-center gap-2 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary/40">
+                    <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+                    <input
+                        id="presenca-search"
+                        type="search"
+                        wire:model.live.debounce.300ms="search"
+                        placeholder="Nome ou apelido..."
+                        class="grow text-base sm:text-sm"
+                    />
+                </label>
+            </fieldset>
         </div>
     </div>
 
     {{-- Barra de progresso --}}
     @if($total > 0)
         @php $pct = round(($presentes / $total) * 100) @endphp
-        <div>
-            <div class="w-full bg-zinc-200 dark:bg-zinc-700 rounded-full h-2">
-                <div class="bg-green-500 h-2 rounded-full transition-all duration-500" style="width: {{ $pct }}%"></div>
-            </div>
-            <flux:text size="sm" class="text-zinc-400 mt-1">{{ $pct }}% de presença confirmada</flux:text>
+        <div aria-live="polite">
+            <progress
+                class="progress progress-success w-full h-2.5"
+                value="{{ $pct }}"
+                max="100"
+                role="progressbar"
+                aria-valuenow="{{ $pct }}"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-label="Percentual de presença confirmada"
+            ></progress>
+            <p class="text-xs font-medium text-base-content/60 mt-1 tabular-nums">{{ $pct }}% de presença confirmada</p>
         </div>
     @endif
 
-    {{-- Tabela --}}
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>Pessoa</flux:table.column>
-            <flux:table.column>Telefone</flux:table.column>
-            <flux:table.column>Tipo</flux:table.column>
-            <flux:table.column>Menor de Idade</flux:table.column>
-            <flux:table.column>Presente</flux:table.column>
-        </flux:table.columns>
+    {{-- Lista Mobile (Cards) --}}
+    <div class="space-y-2.5 md:hidden" aria-live="polite">
+        @forelse ($lista as $item)
+            @php
+                $nasc  = $item['nascimento'] ? \Carbon\Carbon::parse($item['nascimento']) : null;
+                $menor = $nasc && $nasc->age < 18;
+                $iniciais = mb_strtoupper(mb_substr($item['nome'] ?: '?', 0, 2));
+            @endphp
+            <article
+                wire:key="mobile-{{ $item['tipo'] }}-{{ $item['id'] }}"
+                class="card bg-base-100 border border-base-300 shadow-xs"
+            >
+                <div class="card-body p-3.5 flex-row items-center gap-3">
+                    <div class="avatar avatar-placeholder shrink-0">
+                        <div class="w-10 rounded-full bg-primary/15 text-primary text-xs font-extrabold">
+                            <span>{{ $iniciais }}</span>
+                        </div>
+                    </div>
 
-        <flux:table.rows>
-            @forelse ($this->lista as $item)
-                @php
-                    $nasc  = $item['nascimento'] ? \Carbon\Carbon::parse($item['nascimento']) : null;
-                    $menor = $nasc && $nasc->age < 18;
-                @endphp
-                <flux:table.row :key="$item['tipo'].'-'.$item['id']">
+                    <div class="flex-1 min-w-0 space-y-1">
+                        <div class="font-bold text-sm text-base-content flex items-center gap-1.5">
+                            <span class="truncate">{{ $item['nome'] }}</span>
+                            @if ($item['tipo'] === 'trabalhador' && $item['ind_coordenador'])
+                                <x-heroicon-s-star class="size-4 text-warning shrink-0" title="Coordenador da Equipe" aria-hidden="true" />
+                                <span class="sr-only">Coordenador da Equipe</span>
+                            @endif
+                        </div>
 
-                    <flux:table.cell>
-                        <div class="flex items-center gap-3">
-                            <flux:avatar :initials="mb_substr($item['nome'] ?? '?', 0, 2)" size="sm" />
-                            <div>
-                                <div class="font-medium text-zinc-900 dark:text-white flex items-center gap-2">
-                                    <span>{{ $item['nome'] }}</span>
-                                    @if ($item['tipo'] === 'trabalhador' && $item['ind_coordenador'])
-                                        <flux:icon.star variant="solid" class="size-4 text-yellow-500 shrink-0 cursor-default" title="Coordenador da Equipe" />
+                        @if($item['apelido'] || $item['telefone'])
+                            <p class="text-xs text-base-content/60 truncate">
+                                {{ $item['apelido'] }}@if($item['apelido'] && $item['telefone']) • @endif{{ $item['telefone'] }}
+                            </p>
+                        @endif
+
+                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            @if($item['tipo'] === 'trabalhador')
+                                <span class="badge badge-primary badge-soft badge-xs font-semibold">Trabalhador</span>
+                            @else
+                                <span class="badge badge-info badge-soft badge-xs font-semibold">Participante</span>
+                            @endif
+
+                            @if($menor)
+                                <span class="badge badge-warning badge-soft badge-xs font-semibold">Menor</span>
+                            @endif
+
+                            @if($item['grupo'])
+                                <span class="text-xs {{ $item['grupo_cor_class'] }} leading-none">{{ $item['grupo'] }}</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <label class="min-h-12 min-w-12 flex items-center justify-center cursor-pointer shrink-0">
+                        <input
+                            type="checkbox"
+                            class="toggle toggle-success"
+                            @checked($item['ind_presente'])
+                            wire:click="togglePresenca({{ $item['id'] }}, '{{ $item['tipo'] }}')"
+                            aria-label="Marcar presença de {{ $item['nome'] }}"
+                        />
+                    </label>
+                </div>
+            </article>
+        @empty
+            <div class="card bg-base-100 border border-base-300 py-10 px-4 text-center text-sm text-base-content/60">
+                Nenhuma pessoa encontrada.
+            </div>
+        @endforelse
+    </div>
+
+    {{-- Tabela Desktop --}}
+    <div class="hidden md:block overflow-x-auto rounded-box border border-base-300 bg-base-100 shadow-xs" aria-live="polite">
+        <table class="table w-full">
+            <thead class="bg-base-200/70 text-base-content">
+                <tr>
+                    <th scope="col">Pessoa</th>
+                    <th scope="col">Telefone</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Menor de Idade</th>
+                    <th scope="col">Presente</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($lista as $item)
+                    @php
+                        $nasc  = $item['nascimento'] ? \Carbon\Carbon::parse($item['nascimento']) : null;
+                        $menor = $nasc && $nasc->age < 18;
+                        $iniciais = mb_strtoupper(mb_substr($item['nome'] ?: '?', 0, 2));
+                    @endphp
+                    <tr wire:key="desktop-{{ $item['tipo'] }}-{{ $item['id'] }}" class="hover:bg-base-200/40">
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <div class="avatar avatar-placeholder shrink-0">
+                                    <div class="w-9 rounded-full bg-primary/15 text-primary text-xs font-extrabold">
+                                        <span>{{ $iniciais }}</span>
+                                    </div>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-base-content flex items-center gap-1.5">
+                                        <span>{{ $item['nome'] }}</span>
+                                        @if ($item['tipo'] === 'trabalhador' && $item['ind_coordenador'])
+                                            <x-heroicon-s-star class="size-4 text-warning shrink-0" title="Coordenador da Equipe" aria-hidden="true" />
+                                            <span class="sr-only">Coordenador da Equipe</span>
+                                        @endif
+                                    </div>
+                                    @if($item['apelido'])
+                                        <div class="text-xs text-base-content/60">{{ $item['apelido'] }}</div>
+                                    @endif
+                                    @if($item['grupo'])
+                                        <div class="text-xs {{ $item['grupo_cor_class'] }} mt-0.5 leading-none">{{ $item['grupo'] }}</div>
                                     @endif
                                 </div>
-                                @if($item['apelido'])
-                                    <div class="text-xs text-zinc-500">{{ $item['apelido'] }}</div>
-                                @endif
-                                @if($item['grupo'])
-                                    <div class="text-xs {{ $item['grupo_cor_class'] }} mt-0.5 leading-none">{{ $item['grupo'] }}</div>
-                                @endif
                             </div>
-                        </div>
-                    </flux:table.cell>
+                        </td>
 
-                    <flux:table.cell>
-                        <flux:text size="sm">{{ $item['telefone'] ?: '—' }}</flux:text>
-                    </flux:table.cell>
+                        <td>
+                            <span class="text-sm text-base-content/80 tabular-nums">{{ $item['telefone'] ?: '—' }}</span>
+                        </td>
 
-                    <flux:table.cell>
-                        @if($item['tipo'] === 'trabalhador')
-                            <flux:badge size="sm" color="purple">Trabalhador</flux:badge>
-                        @else
-                            <flux:badge size="sm" color="blue">Participante</flux:badge>
-                        @endif
-                    </flux:table.cell>
+                        <td>
+                            @if($item['tipo'] === 'trabalhador')
+                                <span class="badge badge-primary badge-soft badge-sm font-semibold">Trabalhador</span>
+                            @else
+                                <span class="badge badge-info badge-soft badge-sm font-semibold">Participante</span>
+                            @endif
+                        </td>
 
-                    <flux:table.cell>
-                        @if($menor)
-                            <flux:badge size="sm" color="yellow">Sim</flux:badge>
-                        @else
-                            <flux:badge size="sm" color="zinc">Não</flux:badge>
-                        @endif
-                    </flux:table.cell>
+                        <td>
+                            @if($menor)
+                                <span class="badge badge-warning badge-soft badge-sm font-semibold">Sim</span>
+                            @else
+                                <span class="badge badge-ghost badge-sm font-semibold">Não</span>
+                            @endif
+                        </td>
 
-                    <flux:table.cell>
-                        <flux:switch
-                            :checked="$item['ind_presente']"
-                            wire:click="togglePresenca({{ $item['id'] }}, '{{ $item['tipo'] }}')"
-                            color="green"
-                        />
-                    </flux:table.cell>
-
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="5" class="text-center py-10 text-zinc-500">
-                        Nenhuma pessoa encontrada.
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                        <td>
+                            <label class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    class="toggle toggle-success"
+                                    @checked($item['ind_presente'])
+                                    wire:click="togglePresenca({{ $item['id'] }}, '{{ $item['tipo'] }}')"
+                                    aria-label="Marcar presença de {{ $item['nome'] }}"
+                                />
+                            </label>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center py-10 text-base-content/60">
+                            Nenhuma pessoa encontrada.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
 </div>

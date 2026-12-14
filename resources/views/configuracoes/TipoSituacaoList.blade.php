@@ -1,67 +1,101 @@
-<x-layouts.app>
-    <section class="p-6 w-full max-w-[80vw] ml-auto">
+<x-layouts.mobile :title="'Tipos de Situação'">
+    <section class="w-full max-w-4xl mx-auto px-4 py-4 sm:px-6 sm:py-6 space-y-5">
+        {{-- Breadcrumbs --}}
+        <nav aria-label="Navegação estrutural" class="breadcrumbs text-sm text-base-content/70 py-0">
+            <ul>
+                <li>
+                    <a href="/" wire:navigate class="inline-flex items-center gap-1 hover:text-primary min-h-8">
+                        <x-heroicon-o-home class="size-4" aria-hidden="true" />
+                        <span class="sr-only">Início</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('configuracoes.index') }}" wire:navigate class="hover:text-primary">
+                        Configurações
+                    </a>
+                </li>
+                <li aria-current="page" class="font-semibold text-base-content">Tipos de Situação</li>
+            </ul>
+        </nav>
 
-        <flux:heading size="xl" id="titulo-pagina" class="text-indigo-900 dark:text-indigo-100 font-bold tracking-tight mb-4">Lista de Tipos de Situação</flux:heading>
+        {{-- Cabeçalho + Botão cadastrar --}}
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h1 id="titulo-pagina" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content">
+                Lista de Tipos de Situação
+            </h1>
 
-        {{-- Botão cadastrar --}}
-        <div class="flex justify-end items-center mb-4">
-            <a href="{{ route('situacao.create') }}"
-                class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 dark:hover:bg-green-500 focus:ring-2 focus:ring-green-500 focus:outline-none"
-                aria-label="Cadastrar novo tipo de situação">
-                <flux:icon.plus class="w-5 h-5 mr-2" />
-                Novo
+            <a
+                href="{{ route('situacao.create') }}"
+                wire:navigate
+                class="btn btn-primary min-h-12 w-full sm:w-auto font-bold gap-2"
+                aria-label="Cadastrar novo tipo de situação"
+            >
+                <x-heroicon-o-plus class="size-5" aria-hidden="true" />
+                <span>Novo</span>
             </a>
-        </div>
+        </header>
 
         {{-- Tabela --}}
-        <div class="overflow-x-auto mt-4">
-            <table
-                class="w-full text-left border border-gray-200 dark:border-zinc-700 rounded-md overflow-hidden text-sm"
-                aria-describedby="descricao-tabela">
-                <caption id="descricao-tabela" class="sr-only">
-                    Tabela com tipos de situação e ações disponíveis
-                </caption>
-                <thead class="bg-gray-100">
-                    <tr>
-                        <th scope="col" class="p-3 font-semibold dark:text-gray-800">Nome Situação</th>
-                        <th scope="col" class="p-3 font-semibold text-center dark:text-gray-800 w-24">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($situacoes as $situacao)
-                        <tr class="border-t hover:bg-gray-200 dark:hover:bg-gray-500">
-                            <td class="p-3 text-gray-900 dark:text-gray-100">{{ $situacao->des_situacao }}</td>
-                            <td class="p-3 flex justify-end items-center gap-2">
-                                <a href="{{ route('situacao.edit', $situacao) }}"
-                                    class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:hover:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 px-2 py-1 rounded-md"
-                                    aria-label="Editar {{ $situacao->nome }}">
-                                    <flux:icon.pencil-square class="w-5 h-5" />
-                                    <span class="sr-only sm:not-sr-only">Editar</span>
-                                </a>
-
-                                <form action="{{ route('situacao.destroy', $situacao) }}" method="POST" class="inline"
-                                    onsubmit="return confirm('Tem certeza que deseja excluir esta situação?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                        class="inline-flex items-center gap-1 text-red-600 hover:text-red-800 dark:hover:text-red-400 focus:outline-none focus:ring-2 focus:ring-red-500 px-2 py-1 rounded-md cursor-pointer"
-                                        aria-label="Excluir {{ $situacao->nome }}">
-                                        <flux:icon.trash class="w-5 h-5" />
-                                        <span class="sr-only sm:not-sr-only">Excluir</span>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
+        <div class="card bg-base-100 border border-base-300 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="table w-full text-sm" aria-describedby="descricao-tabela">
+                    <caption id="descricao-tabela" class="sr-only">
+                        Tabela com tipos de situação e ações disponíveis
+                    </caption>
+                    <thead class="bg-base-200/70 text-base-content/75">
                         <tr>
-                            <td colspan="3" class="p-4 text-center text-gray-500">
-                                Nenhum tipo de situação cadastrado.
-                            </td>
+                            <th scope="col" class="font-bold">Nome Situação</th>
+                            <th scope="col" class="font-bold text-right w-36">Ações</th>
                         </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                    </thead>
+                    <tbody>
+                        @forelse ($situacoes as $situacao)
+                            <tr class="hover:bg-base-200/50 transition-colors">
+                                <td class="font-semibold text-base-content">
+                                    {{ $situacao->des_situacao }}
+                                </td>
+                                <td>
+                                    <div class="flex justify-end items-center gap-1">
+                                        <a
+                                            href="{{ route('situacao.edit', $situacao) }}"
+                                            wire:navigate
+                                            class="btn btn-ghost btn-sm min-h-12 min-w-12 text-primary gap-1.5"
+                                            aria-label="Editar {{ $situacao->des_situacao }}"
+                                        >
+                                            <x-heroicon-o-pencil-square class="size-5" aria-hidden="true" />
+                                            <span class="sr-only sm:not-sr-only">Editar</span>
+                                        </a>
 
+                                        <form
+                                            action="{{ route('situacao.destroy', $situacao) }}"
+                                            method="POST"
+                                            class="inline"
+                                            onsubmit="return confirm('Tem certeza que deseja excluir esta situação?');"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
+                                            <button
+                                                type="submit"
+                                                class="btn btn-ghost btn-sm min-h-12 min-w-12 text-error gap-1.5"
+                                                aria-label="Excluir {{ $situacao->des_situacao }}"
+                                            >
+                                                <x-heroicon-o-trash class="size-5" aria-hidden="true" />
+                                                <span class="sr-only sm:not-sr-only">Excluir</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="2" class="py-10 text-center text-base-content/60">
+                                    Nenhum tipo de situação cadastrado.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </section>
-</x-layouts.app>
+</x-layouts.mobile>

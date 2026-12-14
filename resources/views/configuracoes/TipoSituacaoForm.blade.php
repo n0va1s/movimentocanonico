@@ -1,45 +1,85 @@
-<x-layouts.app>
-    <h2 id="titulo-pagina" class="text-2xl font-bold mb-6">Cadastrar Tipo de Situação</h2>
+<x-layouts.mobile :title="$situacao->exists ? 'Editar Tipo de Situação' : 'Cadastrar Tipo de Situação'">
+    <section class="w-full max-w-2xl mx-auto px-4 py-4 sm:px-6 sm:py-6 space-y-5">
+        {{-- Breadcrumbs --}}
+        <nav aria-label="Navegação estrutural" class="breadcrumbs text-sm text-base-content/70 py-0">
+            <ul>
+                <li>
+                    <a href="/" wire:navigate class="inline-flex items-center gap-1 hover:text-primary min-h-8">
+                        <x-heroicon-o-home class="size-4" aria-hidden="true" />
+                        <span class="sr-only">Início</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('configuracoes.index') }}" wire:navigate class="hover:text-primary">
+                        Configurações
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('situacao.index') }}" wire:navigate class="hover:text-primary">
+                        Tipos de Situação
+                    </a>
+                </li>
+                <li aria-current="page" class="font-semibold text-base-content">
+                    {{ $situacao->exists ? 'Editar' : 'Cadastrar' }}
+                </li>
+            </ul>
+        </nav>
 
-    <form method="POST" action="{{ $situacao->exists ? route('situacao.update', $situacao) : route('situacao.store') }}"
-        class="space-y-6" novalidate>
-        @csrf
-        @if ($situacao->exists)
-            @method('PUT')
-        @endif
+        <header class="space-y-1">
+            <h1 id="titulo-pagina" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content">
+                {{ $situacao->exists ? 'Editar Tipo de Situação' : 'Cadastrar Tipo de Situação' }}
+            </h1>
+        </header>
 
-        {{-- Nome da Situação --}}
-        <div>
-            <label for="nome" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Nome da Situação <span class="text-red-600">*</span>
-            </label>
-            <input type="text" id="des_situacao" name="des_situacao" required maxlength="10"
-                value="{{ old('des_situacao', $situacao->des_situacao) }}" aria-required="true"
-                aria-describedby="des_situacao-help"
-                class="w-full rounded-md border border-gray-300 dark:border-zinc-600 px-3 py-2 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Ex: Ativo, Inativo">
-            <p id="des_situacao-help" class="sr-only">Máximo 10 caracteres.</p>
-            @error('des_situacao')
-                <p class="text-red-600 text-sm mt-1">{{ $message }}</p>
-            @enderror
+        <div class="card bg-base-100 border border-base-300 shadow-xs">
+            <div class="card-body p-5 sm:p-6">
+                <form
+                    method="POST"
+                    action="{{ $situacao->exists ? route('situacao.update', $situacao) : route('situacao.store') }}"
+                    class="space-y-5"
+                    novalidate
+                >
+                    @csrf
+                    @if ($situacao->exists)
+                        @method('PUT')
+                    @endif
+
+                    {{-- Nome da Situação --}}
+                    <x-ui.input
+                        id="des_situacao"
+                        name="des_situacao"
+                        label="Nome da Situação"
+                        :value="$situacao->des_situacao"
+                        placeholder="Ex: Ativo, Inativo"
+                        hint="Máximo 10 caracteres."
+                        maxlength="10"
+                        required
+                        aria-required="true"
+                    />
+
+                    {{-- Botões --}}
+                    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+                        <a
+                            href="{{ route('situacao.index') }}"
+                            wire:navigate
+                            class="btn btn-ghost min-h-12 border border-base-300 font-semibold gap-2"
+                            aria-label="Voltar para a lista de tipos de situação"
+                        >
+                            <x-heroicon-o-x-mark class="size-5" aria-hidden="true" />
+                            <span>Cancelar</span>
+                        </a>
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary min-h-12 font-bold gap-2"
+                            aria-label="Salvar tipo de situação"
+                        >
+                            <x-heroicon-o-arrow-right class="size-5" aria-hidden="true" />
+                            <span>Salvar</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
-
-
-        {{-- Botões --}}
-        <div class="flex items-center gap-4">
-            <button type="submit"
-                class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                aria-label="Salvar tipo de situação">
-                <flux:icon.arrow-right class="w-5 h-5 mr-2" />
-                Salvar
-            </button>
-
-            <a href="{{ route('situacao.index') }}"
-                class="inline-flex items-center px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded-md focus:ring-2 focus:ring-gray-500 focus:outline-none text-gray-800"
-                aria-label="Voltar para a lista de tipos de situação">
-                <flux:icon.x-mark class="w-5 h-5 mr-2" />
-                Cancelar
-            </a>
-        </div>
-    </form>
-</x-layouts.app>
+    </section>
+</x-layouts.mobile>

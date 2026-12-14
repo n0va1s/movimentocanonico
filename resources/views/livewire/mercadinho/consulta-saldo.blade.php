@@ -8,7 +8,7 @@ use Livewire\Attributes\Computed;
 
 new class extends Component {
     public string $idt_evento = '';
-    
+
     public ?array $resultado = null;
     public ?string $erro = null;
 
@@ -85,105 +85,131 @@ new class extends Component {
     }
 }; ?>
 
-<div class="space-y-6">
-    <div class="px-6 py-4 flex justify-between items-center">
-        <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <flux:icon.banknotes class="w-5 h-5 text-emerald-600" />
-            Consulta de Saldo
-        </h3>
-        @if($resultado)
-            <button wire:click="limpar" class="text-xs text-blue-600 dark:text-blue-400 font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 rounded">
-                Nova Consulta
-            </button>
-        @endif
-    </div>
-
-    <div class="px-6 pb-6">
-        @if(!$resultado)
-            {{-- Formulário de Consulta --}}
-            <form wire:submit.prevent="consultar" class="space-y-4">
-                {{-- Dropdown de Eventos Ativos --}}
-                <flux:select wire:model="idt_evento" label="Evento" placeholder="Selecione o evento..." required>
-                    @forelse($this->eventosAtivos as $ev)
-                        <flux:select.option value="{{ $ev->idt_evento }}">{{ $ev->des_evento }}</flux:select.option>
+<div class="space-y-5" aria-live="polite">
+    @if (!$resultado)
+        {{-- Formulário de Consulta --}}
+        <form wire:submit.prevent="consultar" class="space-y-4">
+            <fieldset class="fieldset w-full p-0">
+                <label for="consulta-saldo-evento" class="fieldset-legend text-sm font-semibold text-base-content py-1">
+                    Evento <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <select
+                    id="consulta-saldo-evento"
+                    wire:model="idt_evento"
+                    required
+                    class="select w-full min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary @error('idt_evento') select-error @enderror"
+                >
+                    <option value="">Selecione o evento...</option>
+                    @forelse ($this->eventosAtivos as $ev)
+                        <option value="{{ $ev->idt_evento }}">{{ $ev->des_evento }}</option>
                     @empty
-                        <flux:select.option value="" disabled>Nenhum evento ativo no momento</flux:select.option>
+                        <option value="" disabled>Nenhum evento ativo no momento</option>
                     @endforelse
-                </flux:select>
+                </select>
+                @error('idt_evento')
+                    <p role="alert" class="text-xs font-medium text-error mt-1">{{ $message }}</p>
+                @enderror
+            </fieldset>
 
-                @if($erro)
-                    <div class="text-xs font-semibold text-red-600 dark:text-red-400 p-2.5 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 rounded-xl">
-                        {{ $erro }}
-                    </div>
-                @endif
+            @if ($erro)
+                <div role="alert" class="alert alert-error alert-soft text-sm font-medium">
+                    <x-heroicon-o-exclamation-circle class="size-5 shrink-0" aria-hidden="true" />
+                    <span>{{ $erro }}</span>
+                </div>
+            @endif
 
-                <flux:button variant="primary" type="submit" class="w-full bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 border-none shadow-md" icon="magnifying-glass">
+            <button
+                type="submit"
+                wire:loading.attr="disabled"
+                class="btn btn-primary w-full min-h-12 font-bold gap-2"
+            >
+                <span wire:loading.remove wire:target="consultar" class="inline-flex items-center gap-2">
+                    <x-heroicon-o-magnifying-glass class="size-5" aria-hidden="true" />
                     Consultar Consumo
-                </flux:button>
-            </form>
-        @else
-            {{-- Resultado da Consulta --}}
-            <div class="space-y-5 overflow-y-auto max-h-[400px] pr-1">
-                {{-- Resumo da Conta --}}
-                <div class="p-4 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-700 text-center space-y-2">
-                    <div class="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                </span>
+                <span wire:loading wire:target="consultar" class="inline-flex items-center gap-2">
+                    <span class="loading loading-spinner loading-sm"></span>
+                    Consultando...
+                </span>
+            </button>
+        </form>
+    @else
+        {{-- Resultado da Consulta --}}
+        <div class="space-y-4">
+            <div class="flex justify-end">
+                <button
+                    type="button"
+                    wire:click="limpar"
+                    class="btn btn-ghost btn-sm min-h-11 text-primary font-bold gap-1.5"
+                >
+                    <x-heroicon-o-arrow-path class="size-4" aria-hidden="true" />
+                    Nova Consulta
+                </button>
+            </div>
+
+            {{-- Resumo da Conta (DaisyUI Stat) --}}
+            <div class="stats w-full bg-base-200 border border-base-300">
+                <div class="stat place-items-center py-4 px-4">
+                    <div class="stat-title text-xs font-bold uppercase tracking-wider text-base-content/60">
                         {{ $resultado['conta']->evento->des_evento }}
                     </div>
-                    <div class="font-bold text-zinc-800 dark:text-white text-sm">
+                    <div class="text-sm font-bold text-base-content mt-0.5">
                         {{ $resultado['pessoa']->nom_pessoa }}
                     </div>
-                    <div class="text-2xl font-black {{ $resultado['conta']->val_saldo < 0 ? 'text-red-600' : ($resultado['conta']->val_saldo > 0 ? 'text-blue-600' : 'text-zinc-500') }}">
+                    <div class="stat-value text-3xl font-black tabular-nums mt-1 {{ $resultado['conta']->val_saldo < 0 ? 'text-error' : ($resultado['conta']->val_saldo > 0 ? 'text-success' : 'text-base-content/70') }}">
                         R$ {{ number_format($resultado['conta']->val_saldo, 2, ',', '.') }}
                     </div>
-                    <div class="text-[10px] text-zinc-400">
+                    <div class="stat-desc text-xs text-base-content/60 mt-1">
                         Saldo atualizado em tempo real
                     </div>
                 </div>
-
-                {{-- Extrato --}}
-                <div class="space-y-2">
-                    <div class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Histórico de Consumo</div>
-                    <div class="border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden bg-white dark:bg-zinc-800 text-xs">
-                        @if($resultado['transacoes']->isEmpty())
-                            <div class="p-4 text-center text-zinc-450 italic">
-                                Nenhuma compra registrada.
-                            </div>
-                        @else
-                            <flux:table>
-                                <flux:table.columns>
-                                    <flux:table.column>Data</flux:table.column>
-                                    <flux:table.column>Item</flux:table.column>
-                                    <flux:table.column>Valor</flux:table.column>
-                                </flux:table.columns>
-
-                                <flux:table.rows>
-                                    @foreach($resultado['transacoes'] as $trans)
-                                        @php
-                                            $isDebito = $trans->tip_transacao === 'C';
-                                        @endphp
-                                        <flux:table.row>
-                                            <flux:table.cell class="text-[10px]">
-                                                {{ $trans->dat_transacao->format('d/m H:i') }}
-                                            </flux:table.cell>
-                                            <flux:table.cell class="font-semibold">
-                                                {{ $trans->nom_item ?? $trans->des_transacao }}
-                                                @if($trans->qtd_item)
-                                                    <span class="text-zinc-400 font-normal"> (x{{ $trans->qtd_item }})</span>
-                                                @endif
-                                            </flux:table.cell>
-                                            <flux:table.cell class="font-bold">
-                                                <span class="{{ $isDebito ? 'text-zinc-700 dark:text-zinc-300' : 'text-green-600' }}">
-                                                    {{ $isDebito ? '-' : '+' }} R$ {{ number_format($trans->val_transacao, 2, ',', '.') }}
-                                                </span>
-                                            </flux:table.cell>
-                                        </flux:table.row>
-                                    @endforeach
-                                </flux:table.rows>
-                            </flux:table>
-                        @endif
-                    </div>
-                </div>
             </div>
-        @endif
-    </div>
+
+            {{-- Extrato (Lista mobile-friendly em vez de tabela larga) --}}
+            <div class="space-y-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/60">
+                    Histórico de Consumo
+                </h3>
+
+                @if ($resultado['transacoes']->isEmpty())
+                    <div class="p-6 text-center rounded-2xl bg-base-200/70 border border-base-300 text-sm text-base-content/60">
+                        Nenhuma compra registrada.
+                    </div>
+                @else
+                    <ul class="list bg-base-100 rounded-2xl border border-base-300 max-h-64 overflow-y-auto" role="list">
+                        @foreach ($resultado['transacoes'] as $trans)
+                            @php
+                                $isDebito = $trans->tip_transacao === 'C';
+                            @endphp
+                            <li class="list-row items-center py-3 px-4">
+                                <div class="size-9 rounded-xl flex items-center justify-center shrink-0 {{ $isDebito ? 'bg-base-200 text-base-content/70' : 'bg-success/15 text-success' }}">
+                                    @if ($isDebito)
+                                        <x-heroicon-o-shopping-bag class="size-4" aria-hidden="true" />
+                                    @else
+                                        <x-heroicon-o-arrow-down-left class="size-4" aria-hidden="true" />
+                                    @endif
+                                </div>
+
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-base-content truncate">
+                                        {{ $trans->nom_item ?? $trans->des_transacao }}
+                                        @if ($trans->qtd_item)
+                                            <span class="text-xs font-normal text-base-content/60">(x{{ $trans->qtd_item }})</span>
+                                        @endif
+                                    </p>
+                                    <p class="text-xs text-base-content/55 tabular-nums">
+                                        {{ $trans->dat_transacao->format('d/m H:i') }}
+                                    </p>
+                                </div>
+
+                                <span class="text-sm font-extrabold tabular-nums shrink-0 {{ $isDebito ? 'text-base-content' : 'text-success' }}">
+                                    {{ $isDebito ? '-' : '+' }} R$ {{ number_format($trans->val_transacao, 2, ',', '.') }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </div>
+    @endif
 </div>

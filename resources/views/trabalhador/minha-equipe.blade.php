@@ -1,138 +1,216 @@
-<x-layouts.app :title="'Minha Equipe'">
-    <section class="p-6 w-full max-w-5xl mx-auto">
-
+<x-layouts.mobile :title="'Minha Equipe'">
+    <div class="w-full max-w-6xl mx-auto px-4 py-4 sm:px-6 sm:py-6 space-y-5 sm:space-y-6">
 
         {{-- CABEÇALHO --}}
-        <header class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-                <flux:heading size="xl" class="text-indigo-900 dark:text-indigo-100 font-bold tracking-tight mb-1">Minha Equipe</flux:heading>
+        <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div class="min-w-0">
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content">
+                    Minha Equipe
+                </h1>
                 @if ($evento && $equipe)
-                    <p class="text-gray-600 mt-1 dark:text-gray-400">
+                    <p class="text-sm sm:text-base text-base-content/70 mt-1 break-words">
                         {{ $evento->des_evento }}
                         &mdash;
-                        <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $equipe->des_grupo }}</span>
+                        <strong class="font-bold text-base-content">{{ $equipe->des_grupo }}</strong>
                     </p>
                 @endif
             </div>
+
+            @if ($pessoa && $coordenacao && $membros->isNotEmpty())
+                <div class="shrink-0">
+                    <span class="badge badge-primary badge-soft badge-lg font-bold gap-1.5 tabular-nums">
+                        <x-heroicon-o-user-group class="size-4" aria-hidden="true" />
+                        {{ $membros->count() }} {{ $membros->count() === 1 ? 'membro' : 'membros' }}
+                    </span>
+                </div>
+            @endif
         </header>
 
-        @if (!$pessoa)
+        @if (! $pessoa)
             {{-- Estado de cadastro incompleto --}}
-            <div class="flex flex-col items-center justify-center text-center p-12 bg-white dark:bg-zinc-800 rounded-xl shadow border border-dashed border-gray-300 dark:border-zinc-600">
-                <flux:icon.identification class="w-14 h-14 text-gray-400 dark:text-gray-500 mb-4" />
-                <flux:icon.identification class="w-14 h-14 text-gray-400 dark:text-gray-500 mb-4" />
-                <p class="text-lg font-medium text-gray-600 dark:text-gray-300">Cadastro Incompleto</p>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    Precisamos dos seus dados completos para saber em que equipe você está.
-                </p>
-            </div>
+            <section
+                aria-labelledby="estado-cadastro-incompleto"
+                class="card bg-base-100 border border-dashed border-base-300 shadow-xs"
+            >
+                <div class="card-body items-center text-center p-8 sm:p-12 gap-3">
+                    <div class="inline-flex items-center justify-center size-16 rounded-2xl bg-base-200 text-base-content/45">
+                        <x-heroicon-o-identification class="size-9" aria-hidden="true" />
+                    </div>
+                    <h2 id="estado-cadastro-incompleto" class="text-lg font-extrabold text-base-content">
+                        Cadastro Incompleto
+                    </h2>
+                    <p class="text-sm text-base-content/70 max-w-md">
+                        Precisamos dos seus dados completos para saber em que equipe você está.
+                    </p>
+                </div>
+            </section>
         @elseif (! $coordenacao)
             {{-- Estado vazio: usuário não é coordenador em nenhum evento --}}
-            <div class="flex flex-col items-center justify-center text-center p-12 bg-white dark:bg-zinc-800 rounded-xl shadow border border-dashed border-gray-300 dark:border-zinc-600">
-                <flux:icon.user-group class="w-14 h-14 text-gray-400 dark:text-gray-500 mb-4" />
-                <flux:icon.user-group class="w-14 h-14 text-gray-400 dark:text-gray-500 mb-4" />
-                <p class="text-lg font-medium text-gray-600 dark:text-gray-300">Você não é coordenador(a) de nenhuma equipe</p>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    Quando você for confirmado(a) como coordenador(a) de uma equipe, os membros aparecerão aqui.
-                </p>
-            </div>
+            <section
+                aria-labelledby="estado-sem-coordenacao"
+                class="card bg-base-100 border border-dashed border-base-300 shadow-xs"
+            >
+                <div class="card-body items-center text-center p-8 sm:p-12 gap-3">
+                    <div class="inline-flex items-center justify-center size-16 rounded-2xl bg-base-200 text-base-content/45">
+                        <x-heroicon-o-user-group class="size-9" aria-hidden="true" />
+                    </div>
+                    <h2 id="estado-sem-coordenacao" class="text-lg font-extrabold text-base-content">
+                        Você não é coordenador(a) de nenhuma equipe
+                    </h2>
+                    <p class="text-sm text-base-content/70 max-w-md">
+                        Quando você for confirmado(a) como coordenador(a) de uma equipe, os membros aparecerão aqui.
+                    </p>
+                </div>
+            </section>
         @elseif ($membros->isEmpty())
             {{-- Coordenador confirmado, mas sem outros membros ainda --}}
-            <div class="flex flex-col items-center justify-center text-center p-12 bg-white dark:bg-zinc-800 rounded-xl shadow border border-dashed border-gray-300 dark:border-zinc-600">
-                <flux:icon.user-group class="w-14 h-14 text-gray-400 dark:text-gray-500 mb-4" />
-                <p class="text-lg font-medium text-gray-600 dark:text-gray-300">Nenhum membro na equipe ainda</p>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                    Os membros confirmados na equipe <strong>{{ $equipe->des_grupo }}</strong> aparecerão aqui.
-                </p>
-            </div>
+            <section
+                aria-labelledby="estado-sem-membros"
+                class="card bg-base-100 border border-dashed border-base-300 shadow-xs"
+            >
+                <div class="card-body items-center text-center p-8 sm:p-12 gap-3">
+                    <div class="inline-flex items-center justify-center size-16 rounded-2xl bg-base-200 text-base-content/45">
+                        <x-heroicon-o-user-group class="size-9" aria-hidden="true" />
+                    </div>
+                    <h2 id="estado-sem-membros" class="text-lg font-extrabold text-base-content">
+                        Nenhum membro na equipe ainda
+                    </h2>
+                    <p class="text-sm text-base-content/70 max-w-md">
+                        Os membros confirmados na equipe <strong class="text-base-content">{{ $equipe->des_grupo }}</strong> aparecerão aqui.
+                    </p>
+                </div>
+            </section>
         @else
             {{-- Grade de cards dos membros --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                @foreach ($membros as $membro)
-                    @php $pessoa = $membro->pessoa; @endphp
-                    <div class="bg-white dark:bg-zinc-800 rounded-xl shadow border border-gray-200 dark:border-zinc-700 p-5 flex flex-col gap-3">
+            <section aria-label="Membros da equipe">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    @foreach ($membros as $membro)
+                        @php
+                            $membroPessoa = $membro->pessoa;
+                            $totalPontos = $membroPessoa->pontos->sum('qtd_pontos');
+                            $iniciais = collect(explode(' ', trim($membroPessoa->nom_pessoa)))
+                                ->filter()
+                                ->take(2)
+                                ->map(fn ($w) => mb_substr($w, 0, 1))
+                                ->implode('');
+                        @endphp
 
-                        {{-- Cabeçalho do card: foto + nome + pontos --}}
-                        <div class="flex items-center gap-3">
-                            @if ($pessoa->foto && $pessoa->foto->url_foto)
-                                <img src="{{ asset('storage/' . $pessoa->foto->url_foto) }}"
-                                    alt="Foto de {{ $pessoa->nom_pessoa }}"
-                                    class="w-12 h-12 rounded-full object-cover border border-gray-300 dark:border-zinc-600 shadow-sm flex-shrink-0">
-                            @else
-                                <div class="w-12 h-12 rounded-full bg-gray-200 dark:bg-zinc-700 flex items-center justify-center flex-shrink-0">
-                                    <flux:icon.user class="w-6 h-6 text-gray-400 dark:text-gray-500" />
-                                </div>
-                            @endif
+                        <article class="card bg-base-100 border border-base-300 shadow-xs hover:border-primary/40 transition-colors">
+                            <div class="card-body p-4 sm:p-5 gap-4">
 
-                            <div class="min-w-0 flex-1">
-                                <p class="font-semibold text-gray-900 dark:text-gray-100 truncate">
-                                    {{ $pessoa->nom_pessoa }}
-                                </p>
-                                @if ($pessoa->nom_apelido)
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                        {{ $pessoa->nom_apelido }}
-                                    </p>
-                                @endif
-                                @if ($membro->ind_coordenador)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100 mt-0.5">
-                                        Coordenador(a)
-                                    </span>
-                                @endif
-                            </div>
+                                {{-- Cabeçalho do card: foto + nome + pontos --}}
+                                <div class="flex items-start gap-3">
+                                    @if ($membroPessoa->foto && $membroPessoa->foto->url_foto)
+                                        <div class="avatar shrink-0">
+                                            <div class="w-12 rounded-full ring-2 ring-base-300">
+                                                <img
+                                                    src="{{ asset('storage/' . $membroPessoa->foto->url_foto) }}"
+                                                    alt="Foto de {{ $membroPessoa->nom_pessoa }}"
+                                                    loading="lazy"
+                                                />
+                                            </div>
+                                        </div>
+                                    @else
+                                        <div class="avatar avatar-placeholder shrink-0" aria-hidden="true">
+                                            <div class="w-12 rounded-full bg-primary/15 text-primary text-sm font-extrabold">
+                                                @if ($iniciais)
+                                                    <span>{{ $iniciais }}</span>
+                                                @else
+                                                    <x-heroicon-o-user class="size-6" />
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endif
 
-                            {{-- Total de pontos Aura --}}
-                            @php $totalPontos = $pessoa->pontos->sum('qtd_pontos'); @endphp
-                            <div class="flex-shrink-0 flex flex-col items-center justify-center bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg px-2.5 py-1.5 min-w-[48px]"
-                                title="Pontos Aura">
-                                <span class="text-base font-bold text-amber-600 dark:text-amber-400 leading-none">{{ $totalPontos }}</span>
-                                <span class="text-[9px] font-semibold text-amber-500 dark:text-amber-500 uppercase tracking-wide mt-0.5">pts</span>
-                            </div>
-                        </div>
+                                    <div class="min-w-0 flex-1">
+                                        <h2 class="text-base font-extrabold text-base-content leading-snug truncate">
+                                            {{ $membroPessoa->nom_pessoa }}
+                                        </h2>
 
-                        {{-- Dados de contato e nascimento --}}
-                        <div class="space-y-1 text-sm text-gray-700 dark:text-gray-300">
-                            @if ($pessoa->tel_pessoa)
-                                <div class="flex items-center gap-2">
-                                    <flux:icon.phone class="w-4 h-4 text-gray-400 flex-shrink-0" />
-                                    <span>{{ $pessoa->tel_pessoa }}</span>
-                                </div>
-                            @endif
-                            @if ($pessoa->dat_nascimento)
-                                <div class="flex items-center gap-2">
-                                    <flux:icon.cake class="w-4 h-4 text-gray-400 flex-shrink-0" />
-                                    <span>{{ $pessoa->dat_nascimento->format('d/m/Y') }}</span>
-                                </div>
-                            @endif
-                        </div>
+                                        @if ($membroPessoa->nom_apelido)
+                                            <p class="text-xs font-medium text-base-content/65 truncate mt-0.5">
+                                                {{ $membroPessoa->nom_apelido }}
+                                            </p>
+                                        @endif
 
-                        {{-- Restrições de saúde --}}
-                        @if ($pessoa->restricoes->isNotEmpty())
-                            <div class="border-t border-gray-100 dark:border-zinc-700 pt-3">
-                                <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
-                                    Restrições de Saúde
-                                </p>
-                                <div class="flex flex-wrap gap-1.5">
-                                    @foreach ($pessoa->restricoes as $restricao)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $restricao->getCor() }}"
-                                            title="{{ $restricao->pivot->txt_complemento ?? '' }}">
-                                            {{ $restricao->des_restricao }}
+                                        @if ($membro->ind_coordenador)
+                                            <span class="badge badge-primary badge-soft badge-sm font-bold gap-1 mt-1.5">
+                                                <x-heroicon-s-star class="size-3" aria-hidden="true" />
+                                                Coordenador(a)
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    {{-- Total de pontos Aura --}}
+                                    <div
+                                        class="shrink-0 flex flex-col items-center justify-center rounded-xl bg-warning/15 border border-warning/30 px-2.5 py-1.5 min-w-12"
+                                        title="Pontos Aura"
+                                        aria-label="{{ $totalPontos }} pontos Aura"
+                                    >
+                                        <span class="text-base font-black text-base-content tabular-nums leading-none">
+                                            {{ $totalPontos }}
                                         </span>
-                                    @endforeach
+                                        <span class="text-[10px] font-bold text-base-content/70 uppercase tracking-wide mt-0.5">
+                                            pts
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {{-- Dados de contato e nascimento --}}
+                                @if ($membroPessoa->tel_pessoa || $membroPessoa->dat_nascimento)
+                                    <dl class="space-y-1.5 text-sm text-base-content/80">
+                                        @if ($membroPessoa->tel_pessoa)
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <dt class="sr-only">Telefone</dt>
+                                                <x-heroicon-o-phone class="size-4 text-base-content/50 shrink-0" aria-hidden="true" />
+                                                <dd class="truncate">{{ $membroPessoa->tel_pessoa }}</dd>
+                                            </div>
+                                        @endif
+                                        @if ($membroPessoa->dat_nascimento)
+                                            <div class="flex items-center gap-2">
+                                                <dt class="sr-only">Data de nascimento</dt>
+                                                <x-heroicon-o-cake class="size-4 text-base-content/50 shrink-0" aria-hidden="true" />
+                                                <dd class="tabular-nums">{{ $membroPessoa->dat_nascimento->format('d/m/Y') }}</dd>
+                                            </div>
+                                        @endif
+                                    </dl>
+                                @endif
+
+                                {{-- Restrições de saúde --}}
+                                @if ($membroPessoa->restricoes->isNotEmpty())
+                                    <div class="border-t border-base-300/80 pt-3">
+                                        <p class="text-xs font-bold text-base-content/65 uppercase tracking-wider mb-2">
+                                            Restrições de Saúde
+                                        </p>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @foreach ($membroPessoa->restricoes as $restricao)
+                                                <span
+                                                    class="badge badge-sm border-0 font-semibold {{ $restricao->getCor() }}"
+                                                    title="{{ $restricao->pivot->txt_complemento ?? '' }}"
+                                                >
+                                                    {{ $restricao->des_restricao }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+
+                                {{-- Link para o cadastro completo --}}
+                                <div class="mt-auto pt-3 border-t border-base-300/80">
+                                    <a
+                                        href="{{ route('pessoas.show', $membroPessoa->idt_pessoa) }}"
+                                        wire:navigate
+                                        class="btn btn-ghost btn-sm min-h-12 w-full justify-between px-3 text-primary hover:bg-primary/10 font-bold"
+                                    >
+                                        <span>Ver cadastro completo</span>
+                                        <x-heroicon-o-arrow-top-right-on-square class="size-4 shrink-0" aria-hidden="true" />
+                                    </a>
                                 </div>
                             </div>
-                        @endif
-
-                        {{-- Link para o cadastro completo --}}
-                        <div class="mt-auto pt-3 border-t border-gray-100 dark:border-zinc-700">
-                            <a href="{{ route('pessoas.show', $pessoa->idt_pessoa) }}"
-                                class="inline-flex items-center gap-1.5 text-sm text-blue-600 dark:text-blue-400 hover:underline">
-                                <flux:icon.arrow-top-right-on-square class="w-4 h-4" />
-                                Ver cadastro completo
-                            </a>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
         @endif
-    </section>
-</x-layouts.app>
+    </div>
+</x-layouts.mobile>

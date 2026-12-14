@@ -131,13 +131,13 @@ new class extends Component {
             $this->editingProduct->update(array_merge($validated, [
                 'usu_alteracao' => Auth::id(),
             ]));
-            \Flux::toast(__('messages.alerts.success.product_updated'), variant: 'success');
+            $this->dispatch('toast', message: __('messages.alerts.success.product_updated'), variant: 'success');
         } else {
             Produto::create(array_merge($validated, [
                 'idt_evento' => $this->evento?->idt_evento,
                 'usu_inclusao' => Auth::id(),
             ]));
-            \Flux::toast(__('messages.alerts.success.product_created'), variant: 'success');
+            $this->dispatch('toast', message: __('messages.alerts.success.product_created'), variant: 'success');
         }
 
         $this->showModal = false;
@@ -160,7 +160,7 @@ new class extends Component {
             ->get();
 
         if ($produtosMaisVendidos->isEmpty()) {
-            \Flux::toast('Nenhuma venda encontrada no evento selecionado.', variant: 'warning');
+            $this->dispatch('toast', message: 'Nenhuma venda encontrada no evento selecionado.', variant: 'warning');
             return;
         }
 
@@ -173,7 +173,7 @@ new class extends Component {
 
                 if (!$existe) {
                     $produtoOrigem = $venda->idt_produto ? Produto::find($venda->idt_produto) : null;
-                    
+
                     Produto::create([
                         'idt_evento' => $this->evento->idt_evento,
                         'nom_produto' => $venda->nom_item,
@@ -190,7 +190,7 @@ new class extends Component {
         });
 
         $this->showImportModal = false;
-        \Flux::toast('Produtos importados com sucesso! Verifique e ajuste os estoques.', variant: 'success');
+        $this->dispatch('toast', message: 'Produtos importados com sucesso! Verifique e ajuste os estoques.', variant: 'success');
     }
 
     public function excluir(Produto $produto): void
@@ -199,255 +199,441 @@ new class extends Component {
             'usu_alteracao' => Auth::id(),
         ]);
         $produto->delete();
-        \Flux::toast(__('messages.alerts.success.product_deleted'), variant: 'success');
+        $this->dispatch('toast', message: __('messages.alerts.success.product_deleted'), variant: 'success');
     }
 }; ?>
 
-<div class="space-y-6">
-    <style>
-        /* Estilo para descolar tabelas das paredes do container no desktop */
-        .vendas-table [data-flux-column]:first-child,
-        .vendas-table [data-flux-cell]:first-child {
-            padding-left: 1.25rem !important;
-        }
-        .vendas-table [data-flux-column]:last-child,
-        .vendas-table [data-flux-cell]:last-child {
-            padding-right: 1.25rem !important;
-        }
-    </style>
-
+<section aria-labelledby="heading-catalogo-produtos" class="space-y-5">
     <div class="flex flex-col md:flex-row justify-between md:items-center gap-4">
         <div>
-            <flux:heading size="lg">Catálogo de Produtos</flux:heading>
-            <flux:subheading>Gerencie os produtos disponíveis para venda, itens consignados e estoques.</flux:subheading>
+            <h2 id="heading-catalogo-produtos" class="text-lg font-extrabold text-base-content">
+                Catálogo de Produtos
+            </h2>
+            <p class="text-sm text-base-content/70 mt-0.5">
+                Gerencie os produtos disponíveis para venda, itens consignados e estoques.
+            </p>
         </div>
-        <div class="flex flex-col sm:flex-row gap-3 mt-4 md:mt-0 w-full md:w-auto">
-            <flux:button variant="ghost" icon="arrow-down-tray" class="w-full sm:w-auto" wire:click="$set('showImportModal', true)">
-                Importar Mais Vendidos
-            </flux:button>
-            <flux:button variant="primary" icon="plus" class="w-full sm:w-auto" wire:click="openCreateModal">
-                Cadastrar Produto
-            </flux:button>
+        <div class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+            <button
+                type="button"
+                wire:click="$set('showImportModal', true)"
+                class="btn btn-outline border-base-300 bg-base-100 min-h-12 w-full sm:w-auto gap-2 font-semibold"
+            >
+                <x-heroicon-o-arrow-down-tray class="size-5" aria-hidden="true" />
+                <span>Importar Mais Vendidos</span>
+            </button>
+            <button
+                type="button"
+                wire:click="openCreateModal"
+                class="btn btn-primary min-h-12 w-full sm:w-auto gap-2 font-bold"
+            >
+                <x-heroicon-o-plus class="size-5" aria-hidden="true" />
+                <span>Cadastrar Produto</span>
+            </button>
         </div>
     </div>
 
     @if (session()->has('success'))
-        <div class="p-4 bg-green-50 border border-green-200 text-green-700 dark:bg-green-950/20 dark:border-green-900/50 dark:text-green-400 rounded-xl text-sm font-medium">
-            {{ session('success') }}
+        <div role="status" class="alert alert-success alert-soft text-sm font-medium">
+            <x-heroicon-o-check-circle class="size-5 shrink-0" aria-hidden="true" />
+            <span>{{ session('success') }}</span>
         </div>
     @endif
 
     {{-- Barra de Filtros --}}
     <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-        <div class="w-full sm:w-72">
-            <flux:input wire:model.live.debounce.300ms="search" placeholder="Buscar produto ou loja..." icon="magnifying-glass" />
-        </div>
-        <div class="w-full sm:w-44">
-            <flux:select wire:model.live="tipoFilter" placeholder="Todos os Tipos">
-                <flux:select.option value="">Todos os Tipos</flux:select.option>
-                <flux:select.option value="proprio">Próprios</flux:select.option>
-                <flux:select.option value="consignado">Consignados</flux:select.option>
-            </flux:select>
-        </div>
+        <label class="input w-full sm:w-72 min-h-12 bg-base-100 border-base-300 focus-within:border-primary">
+            <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Buscar produto ou loja..."
+                aria-label="Buscar produto ou loja"
+                class="grow text-base sm:text-sm"
+            />
+        </label>
+
+        <select
+            wire:model.live="tipoFilter"
+            aria-label="Filtrar por tipo de produto"
+            class="select w-full sm:w-44 min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary"
+        >
+            <option value="">Todos os Tipos</option>
+            <option value="proprio">Próprios</option>
+            <option value="consignado">Consignados</option>
+        </select>
+
         @if($this->lojasDisponiveis->isNotEmpty())
-            <div class="w-full sm:w-56">
-                <flux:select wire:model.live="lojaFilter" placeholder="Todas as Lojas">
-                    <flux:select.option value="">Todas as Lojas</flux:select.option>
-                    @foreach($this->lojasDisponiveis as $loja)
-                        <flux:select.option value="{{ $loja }}">{{ $loja }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-            </div>
+            <select
+                wire:model.live="lojaFilter"
+                aria-label="Filtrar por loja"
+                class="select w-full sm:w-56 min-h-12 text-base sm:text-sm bg-base-100 border-base-300 focus:border-primary"
+            >
+                <option value="">Todas as Lojas</option>
+                @foreach($this->lojasDisponiveis as $loja)
+                    <option value="{{ $loja }}">{{ $loja }}</option>
+                @endforeach
+            </select>
         @endif
     </div>
 
     {{-- Tabela de Produtos (Desktop) --}}
-    <div class="hidden md:block border border-zinc-200 dark:border-zinc-700 rounded-xl overflow-hidden bg-white dark:bg-zinc-800">
+    <div class="hidden md:block card bg-base-100 border border-base-300 shadow-xs overflow-x-auto">
         @if($this->produtos->isEmpty())
-            <div class="p-8 text-center text-zinc-500 italic">
+            <div class="p-8 text-center text-sm text-base-content/60 italic">
                 Nenhum produto cadastrado no catálogo.
             </div>
         @else
-            <flux:table class="vendas-table">
-                <flux:table.columns>
-                    <flux:table.column class="px-4 py-3 align-middle">Nome</flux:table.column>
-                    <flux:table.column class="px-4 py-3 align-middle">Descrição</flux:table.column>
-                    <flux:table.column class="px-4 py-3 align-middle">Origem / Loja</flux:table.column>
-                    <flux:table.column class="px-4 py-3 align-middle">Preço Unitário</flux:table.column>
-                    <flux:table.column class="px-4 py-3 align-middle text-center" align="center">Estoque</flux:table.column>
-                    <flux:table.column class="px-4 py-3 align-middle text-right" align="end">Ações</flux:table.column>
-                </flux:table.columns>
-
-                <flux:table.rows>
+            <table class="table w-full">
+                <thead>
+                    <tr class="text-xs uppercase tracking-wider text-base-content/60">
+                        <th>Nome</th>
+                        <th>Descrição</th>
+                        <th>Origem / Loja</th>
+                        <th>Preço Unitário</th>
+                        <th class="text-center">Estoque</th>
+                        <th class="text-right">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
                     @foreach($this->produtos as $prod)
-                        <flux:table.row :key="$prod->idt_produto">
-                            <flux:table.cell class="px-4 py-3 align-middle font-semibold text-zinc-900 dark:text-white">
+                        <tr wire:key="prod-desk-{{ $prod->idt_produto }}" class="hover:bg-base-200/50">
+                            <td class="font-semibold text-base-content">
                                 <div class="flex items-center gap-1.5">
                                     @if($prod->ind_favorito)
-                                        <flux:icon name="star" variant="solid" class="text-yellow-400 size-4 shrink-0" title="Favorito" />
+                                        <x-heroicon-s-star class="size-4 text-warning shrink-0" aria-hidden="true" />
+                                        <span class="sr-only">Favorito</span>
                                     @endif
                                     <span>{{ $prod->nom_produto }}</span>
                                 </div>
-                            </flux:table.cell>
-                            <flux:table.cell class="px-4 py-3 align-middle text-zinc-500 max-w-xs truncate">
+                            </td>
+                            <td class="text-base-content/70 max-w-xs truncate">
                                 {{ $prod->des_produto ?? '-' }}
-                            </flux:table.cell>
-                            <flux:table.cell class="px-4 py-3 align-middle">
+                            </td>
+                            <td>
                                 @if($prod->ind_consignado)
                                     <div class="flex flex-col gap-0.5">
-                                        <flux:badge color="amber" size="sm" class="w-fit">Consignado</flux:badge>
+                                        <span class="badge badge-warning badge-soft badge-sm font-bold w-fit">Consignado</span>
                                         @if($prod->nom_loja)
-                                            <span class="text-xs text-zinc-500 font-medium">{{ $prod->nom_loja }}</span>
+                                            <span class="text-xs text-base-content/70 font-medium">{{ $prod->nom_loja }}</span>
                                         @endif
                                         @if($prod->cod_produto_loja)
-                                            <span class="text-xs text-zinc-400 font-mono">Cód: {{ $prod->cod_produto_loja }}</span>
+                                            <span class="text-xs text-base-content/55 font-mono">Cód: {{ $prod->cod_produto_loja }}</span>
                                         @endif
                                     </div>
                                 @else
-                                    <flux:badge color="zinc" size="sm" class="w-fit">Próprio</flux:badge>
+                                    <span class="badge badge-ghost badge-sm font-semibold w-fit">Próprio</span>
                                 @endif
-                            </flux:table.cell>
-                            <flux:table.cell class="px-4 py-3 align-middle font-medium">
+                            </td>
+                            <td class="font-semibold tabular-nums text-base-content whitespace-nowrap">
                                 R$ {{ number_format($prod->val_preco, 2, ',', '.') }}
-                            </flux:table.cell>
-                            <flux:table.cell class="px-4 py-3 align-middle text-center font-bold" align="center">
-                                <span class="px-2.5 py-0.5 rounded-full text-xs {{ $prod->qtd_produto > 0 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400' : 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400' }}">
+                            </td>
+                            <td class="text-center">
+                                <span class="badge badge-sm badge-soft font-bold tabular-nums {{ $prod->qtd_produto > 0 ? 'badge-info' : 'badge-error' }}">
                                     {{ $prod->qtd_produto }}
                                 </span>
-                            </flux:table.cell>
-                            <flux:table.cell class="px-4 py-3 align-middle text-right space-x-2" align="end">
-                                <flux:button variant="ghost" size="sm" icon="pencil-square" wire:click="edit({{ $prod->idt_produto }})"></flux:button>
-                                <flux:button variant="ghost" size="sm" icon="trash" class="text-red-600 hover:text-red-700" wire:confirm="Deseja realmente remover este produto do catálogo?" wire:click="excluir({{ $prod->idt_produto }})"></flux:button>
-                            </flux:table.cell>
-                        </flux:table.row>
+                            </td>
+                            <td class="text-right">
+                                <div class="inline-flex items-center justify-end gap-1">
+                                    <button
+                                        type="button"
+                                        wire:click="edit({{ $prod->idt_produto }})"
+                                        class="btn btn-ghost btn-sm btn-circle min-h-10 min-w-10"
+                                        aria-label="Editar {{ $prod->nom_produto }}"
+                                    >
+                                        <x-heroicon-o-pencil-square class="size-5" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        wire:confirm="Deseja realmente remover este produto do catálogo?"
+                                        wire:click="excluir({{ $prod->idt_produto }})"
+                                        class="btn btn-ghost btn-sm btn-circle min-h-10 min-w-10 text-error"
+                                        aria-label="Excluir {{ $prod->nom_produto }}"
+                                    >
+                                        <x-heroicon-o-trash class="size-5" aria-hidden="true" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
                     @endforeach
-                </flux:table.rows>
-            </flux:table>
+                </tbody>
+            </table>
         @endif
     </div>
 
     {{-- Lista de Produtos (Mobile - Cards) --}}
-    <div class="flex flex-col gap-4 md:hidden">
+    <div class="flex flex-col gap-3 md:hidden">
         @if($this->produtos->isEmpty())
-            <div class="p-8 text-center text-zinc-500 italic bg-white dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700">
+            <div class="card bg-base-100 border border-base-300 p-8 text-center text-sm text-base-content/60 italic">
                 Nenhum produto cadastrado no catálogo.
             </div>
         @else
             @foreach($this->produtos as $prod)
-                <div class="bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 shadow-xs space-y-3">
-                    <div class="flex justify-between items-start gap-4">
-                        <div class="font-bold text-zinc-950 dark:text-white text-base flex items-center gap-1.5">
+                <article
+                    wire:key="prod-mob-{{ $prod->idt_produto }}"
+                    class="card bg-base-100 border border-base-300 shadow-xs p-4 space-y-3"
+                >
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="font-bold text-base-content text-base flex items-center gap-1.5 min-w-0 pt-1">
                             @if($prod->ind_favorito)
-                                <flux:icon name="star" variant="solid" class="text-yellow-400 size-4 shrink-0" title="Favorito" />
+                                <x-heroicon-s-star class="size-4 text-warning shrink-0" aria-hidden="true" />
+                                <span class="sr-only">Favorito</span>
                             @endif
-                            <span>{{ $prod->nom_produto }}</span>
+                            <span class="truncate">{{ $prod->nom_produto }}</span>
                         </div>
-                        <div class="flex items-center gap-1">
-                            <flux:button variant="ghost" size="sm" icon="pencil-square" wire:click="edit({{ $prod->idt_produto }})"></flux:button>
-                            <flux:button variant="ghost" size="sm" icon="trash" class="text-red-600 hover:text-red-700" wire:confirm="Deseja realmente remover este produto do catálogo?" wire:click="excluir({{ $prod->idt_produto }})"></flux:button>
+                        <div class="flex items-center gap-1 shrink-0 -mt-1 -mr-1">
+                            <button
+                                type="button"
+                                wire:click="edit({{ $prod->idt_produto }})"
+                                class="btn btn-ghost btn-circle btn-sm min-h-12 min-w-12"
+                                aria-label="Editar {{ $prod->nom_produto }}"
+                            >
+                                <x-heroicon-o-pencil-square class="size-5" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                wire:confirm="Deseja realmente remover este produto do catálogo?"
+                                wire:click="excluir({{ $prod->idt_produto }})"
+                                class="btn btn-ghost btn-circle btn-sm min-h-12 min-w-12 text-error"
+                                aria-label="Excluir {{ $prod->nom_produto }}"
+                            >
+                                <x-heroicon-o-trash class="size-5" aria-hidden="true" />
+                            </button>
                         </div>
                     </div>
 
-                    <div class="text-zinc-500 dark:text-zinc-400 text-sm">
+                    <p class="text-base-content/70 text-sm">
                         {{ $prod->des_produto ?? '-' }}
-                    </div>
+                    </p>
 
                     @if($prod->ind_consignado)
                         <div class="flex flex-wrap items-center gap-2 text-xs">
-                            <flux:badge color="amber" size="sm">Consignado</flux:badge>
+                            <span class="badge badge-warning badge-soft badge-sm font-bold">Consignado</span>
                             @if($prod->nom_loja)
-                                <span class="text-zinc-600 dark:text-zinc-400 font-medium">Loja: {{ $prod->nom_loja }}</span>
+                                <span class="text-base-content/75 font-medium">Loja: {{ $prod->nom_loja }}</span>
                             @endif
                             @if($prod->cod_produto_loja)
-                                <span class="text-zinc-500 dark:text-zinc-400 font-mono">(Cód: {{ $prod->cod_produto_loja }})</span>
+                                <span class="text-base-content/60 font-mono">(Cód: {{ $prod->cod_produto_loja }})</span>
                             @endif
                         </div>
                     @else
-                        <div class="text-xs">
-                            <flux:badge color="zinc" size="sm">Próprio</flux:badge>
+                        <div>
+                            <span class="badge badge-ghost badge-sm font-semibold">Próprio</span>
                         </div>
                     @endif
 
-                    <div class="flex justify-between items-center pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-700">
-                        <div class="font-medium text-sm text-zinc-900 dark:text-white">
+                    <div class="flex justify-between items-center pt-3 border-t border-base-300">
+                        <div class="font-bold text-sm tabular-nums text-base-content">
                             R$ {{ number_format($prod->val_preco, 2, ',', '.') }}
                         </div>
-                        <div class="font-bold">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs {{ $prod->qtd_produto > 0 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400' : 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400' }}">
-                                Estoque: {{ $prod->qtd_produto }}
-                            </span>
-                        </div>
+                        <span class="badge badge-sm badge-soft font-bold tabular-nums {{ $prod->qtd_produto > 0 ? 'badge-info' : 'badge-error' }}">
+                            Estoque: {{ $prod->qtd_produto }}
+                        </span>
                     </div>
-                </div>
+                </article>
             @endforeach
         @endif
     </div>
 
-    {{-- Modal Cadastro/Edição --}}
+    {{-- ══════════════════════════════════════════════════════════════════
+         MODAL CADASTRO / EDIÇÃO DE PRODUTO
+         ══════════════════════════════════════════════════════════════════ --}}
     @if($showModal)
-        <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div class="w-full max-w-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-2xl rounded-2xl overflow-hidden p-6 space-y-6">
-                <div>
-                    <flux:heading size="lg">{{ $editingProduct ? 'Editar Produto' : 'Cadastrar Novo Produto' }}</flux:heading>
-                    <flux:subheading>Insira as informações do item do Mercadinho.</flux:subheading>
+        <div
+            class="modal modal-open modal-bottom sm:modal-middle"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-produto-title"
+            x-data
+            @keydown.escape.window="$wire.set('showModal', false)"
+        >
+            <div class="modal-box w-full sm:max-w-lg bg-base-100 border border-base-300 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-5">
+                <div class="sm:hidden flex justify-center -mt-2 mb-1">
+                    <span class="w-10 h-1 rounded-full bg-base-300" aria-hidden="true"></span>
+                </div>
+
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 id="modal-produto-title" class="text-lg font-extrabold text-base-content">
+                            {{ $editingProduct ? 'Editar Produto' : 'Cadastrar Novo Produto' }}
+                        </h3>
+                        <p class="text-sm text-base-content/65 mt-0.5">
+                            Insira as informações do item do Mercadinho.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="$set('showModal', false)"
+                        class="btn btn-ghost btn-circle btn-sm min-h-12 min-w-12 -mt-1 -mr-2 shrink-0"
+                        aria-label="Fechar formulário de produto"
+                    >
+                        <x-heroicon-o-x-mark class="size-5" aria-hidden="true" />
+                    </button>
                 </div>
 
                 <form wire:submit.prevent="salvar" class="space-y-4">
-                    <flux:input wire:model="nom_produto" label="Nome do Produto" placeholder="Ex: Pão de Queijo" required />
-                    <flux:input wire:model="des_produto" label="Descrição (Opcional)" placeholder="Ex: Assado na hora" />
-                    
-                    <div class="grid grid-cols-2 gap-4">
-                        <flux:input wire:model="val_preco" label="Preço de Venda (R$)" type="number" step="0.01" min="0" required />
-                        <flux:input wire:model="qtd_produto" label="Quantidade em Estoque" type="number" min="0" required />
+                    <x-ui.input
+                        wire:model="nom_produto"
+                        label="Nome do Produto"
+                        placeholder="Ex: Pão de Queijo"
+                        required
+                    />
+
+                    <x-ui.input
+                        wire:model="des_produto"
+                        label="Descrição (Opcional)"
+                        placeholder="Ex: Assado na hora"
+                    />
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <x-ui.input
+                            wire:model="val_preco"
+                            label="Preço de Venda (R$)"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            required
+                        />
+                        <x-ui.input
+                            wire:model="qtd_produto"
+                            label="Quantidade em Estoque"
+                            type="number"
+                            min="0"
+                            required
+                        />
                     </div>
 
-                    <flux:switch wire:model="ind_favorito" label="Favorito (Exibir no topo)" />
+                    <label class="flex items-center justify-between gap-3 p-3 min-h-12 rounded-xl border border-base-300 bg-base-200/40 cursor-pointer">
+                        <span class="text-sm font-semibold text-base-content">Favorito (Exibir no topo)</span>
+                        <input
+                            type="checkbox"
+                            wire:model="ind_favorito"
+                            class="toggle toggle-primary"
+                        />
+                    </label>
 
-                    <div class="p-4 bg-zinc-50 dark:bg-zinc-900/50 rounded-xl border border-zinc-200 dark:border-zinc-700 space-y-3">
-                        <flux:switch wire:model.live="ind_consignado" label="Item Consignado" description="Marque se este produto foi fornecido por consignação." />
-                        
-                        <div x-show="$wire.ind_consignado" x-collapse class="space-y-3">
-                            <flux:input wire:model="nom_loja" label="Nome da Loja / Fornecedor" placeholder="Ex: Loja Paroquial São José" />
-                            <flux:input wire:model="cod_produto_loja" label="Código do Produto na Loja (Opcional)" placeholder="Ex: COD-10293 ou 789123456789" />
+                    <div class="p-4 bg-base-200/60 rounded-xl border border-base-300 space-y-3">
+                        <label class="flex items-start justify-between gap-3 cursor-pointer">
+                            <div>
+                                <span class="block text-sm font-semibold text-base-content">Item Consignado</span>
+                                <span class="block text-xs text-base-content/65 mt-0.5">
+                                    Marque se este produto foi fornecido por consignação.
+                                </span>
+                            </div>
+                            <input
+                                type="checkbox"
+                                wire:model.live="ind_consignado"
+                                class="toggle toggle-primary shrink-0 mt-0.5"
+                            />
+                        </label>
+
+                        <div x-show="$wire.ind_consignado" x-collapse x-cloak class="space-y-3 pt-1">
+                            <x-ui.input
+                                wire:model="nom_loja"
+                                label="Nome da Loja / Fornecedor"
+                                placeholder="Ex: Loja Paroquial São José"
+                            />
+                            <x-ui.input
+                                wire:model="cod_produto_loja"
+                                label="Código do Produto na Loja (Opcional)"
+                                placeholder="Ex: COD-10293 ou 789123456789"
+                            />
                         </div>
                     </div>
 
-                    <flux:separator />
+                    <div class="divider my-0"></div>
 
-                    <div class="flex justify-end gap-3">
-                        <flux:button variant="ghost" wire:click="$set('showModal', false)">Cancelar</flux:button>
-                        <flux:button variant="primary" type="submit">Salvar</flux:button>
+                    <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+                        <button
+                            type="button"
+                            wire:click="$set('showModal', false)"
+                            class="btn btn-ghost min-h-12 w-full sm:w-auto font-semibold"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn btn-primary min-h-12 w-full sm:w-auto font-bold"
+                        >
+                            Salvar
+                        </button>
                     </div>
                 </form>
             </div>
+            <div class="modal-backdrop" wire:click="$set('showModal', false)"></div>
         </div>
     @endif
 
-    {{-- Modal Importação --}}
+    {{-- ══════════════════════════════════════════════════════════════════
+         MODAL IMPORTAÇÃO DE MAIS VENDIDOS
+         ══════════════════════════════════════════════════════════════════ --}}
     @if($showImportModal)
-        <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div class="w-full max-w-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shadow-2xl rounded-2xl overflow-hidden p-6 space-y-6">
-                <div>
-                    <flux:heading size="lg">Importar Mais Vendidos</flux:heading>
-                    <flux:subheading>Copie os produtos mais vendidos de eventos anteriores para o catálogo deste evento. Os produtos entrarão com estoque zero.</flux:subheading>
+        <div
+            class="modal modal-open modal-bottom sm:modal-middle"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-importar-title"
+            x-data
+            @keydown.escape.window="$wire.set('showImportModal', false)"
+        >
+            <div class="modal-box w-full sm:max-w-lg bg-base-100 border border-base-300 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="sm:hidden flex justify-center -mt-2 mb-1">
+                    <span class="w-10 h-1 rounded-full bg-base-300" aria-hidden="true"></span>
+                </div>
+
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 id="modal-importar-title" class="text-lg font-extrabold text-base-content">
+                            Importar Mais Vendidos
+                        </h3>
+                        <p class="text-sm text-base-content/65 mt-0.5">
+                            Copie os produtos mais vendidos de eventos anteriores para o catálogo deste evento. Os produtos entrarão com estoque zero.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="$set('showImportModal', false)"
+                        class="btn btn-ghost btn-circle btn-sm min-h-12 min-w-12 -mt-1 -mr-2 shrink-0"
+                        aria-label="Fechar importação de produtos"
+                    >
+                        <x-heroicon-o-x-mark class="size-5" aria-hidden="true" />
+                    </button>
                 </div>
 
                 <form wire:submit.prevent="importarMaisVendidos" class="space-y-4">
-                    <flux:select wire:model="eventoOrigemId" label="Selecionar Evento" required>
-                        <option value="">Escolha um evento...</option>
+                    <x-ui.select
+                        wire:model="eventoOrigemId"
+                        label="Selecionar Evento"
+                        placeholder="Escolha um evento..."
+                        required
+                    >
                         @foreach($this->eventosAnteriores as $ev)
-                            <option value="{{ $ev->des_evento }} ({{ $ev->getDataInicioFormatada() }})">{{ $ev->des_evento }}</option>
+                            <option value="{{ $ev->idt_evento }}">
+                                {{ $ev->des_evento }} ({{ $ev->getDataInicioFormatada() }})
+                            </option>
                         @endforeach
-                    </flux:select>
+                    </x-ui.select>
 
-                    <flux:separator />
+                    <div class="divider my-0"></div>
 
-                    <div class="flex justify-end gap-3">
-                        <flux:button variant="ghost" wire:click="$set('showImportModal', false)">Cancelar</flux:button>
-                        <flux:button variant="primary" type="submit">Importar</flux:button>
+                    <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+                        <button
+                            type="button"
+                            wire:click="$set('showImportModal', false)"
+                            class="btn btn-ghost min-h-12 w-full sm:w-auto font-semibold"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn btn-primary min-h-12 w-full sm:w-auto font-bold"
+                        >
+                            Importar
+                        </button>
                     </div>
                 </form>
             </div>
+            <div class="modal-backdrop" wire:click="$set('showImportModal', false)"></div>
         </div>
     @endif
-</div>
+</section>

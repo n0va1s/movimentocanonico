@@ -100,48 +100,74 @@ new class extends Component {
 
     {{-- Controles --}}
     <div
-        class="flex flex-col sm:flex-row justify-between items-start sm:items-center print:hidden bg-white p-4 rounded-xl border border-zinc-200 shadow-sm gap-4">
+        class="flex flex-col lg:flex-row justify-between items-start lg:items-center print:hidden bg-base-100 p-4 rounded-box border border-base-300 shadow-xs gap-4">
         <div>
-            <flux:heading size="lg">Impressão de Crachás</flux:heading>
-            <flux:subheading>{{ count($this->pessoas) }} registros encontrados</flux:subheading>
+            <h2 class="text-lg sm:text-xl font-extrabold text-base-content">Impressão de Crachás</h2>
+            <p class="text-sm text-base-content/70 mt-0.5 tabular-nums">{{ count($this->pessoas) }} registros encontrados</p>
         </div>
-        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 w-full sm:w-auto">
-            <label class="flex items-center gap-2 cursor-pointer text-sm text-zinc-700 font-medium hover:text-zinc-900 transition-colors">
-                <input type="checkbox" x-model="todos" @change="toggleTodos" class="rounded border-zinc-300 text-indigo-600 shadow-sm focus:ring-indigo-500 w-4 h-4">
-                Selecionar Todos
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-5 w-full lg:w-auto">
+            <label class="flex items-center gap-2.5 min-h-12 cursor-pointer text-sm text-base-content font-semibold">
+                <input
+                    type="checkbox"
+                    x-model="todos"
+                    @change="toggleTodos"
+                    class="checkbox checkbox-primary checkbox-sm"
+                >
+                <span>Selecionar Todos</span>
             </label>
-            <div class="text-sm text-zinc-500 font-medium">
-                <span x-text="selecionados.length"></span> selecionado(s)
+
+            <div class="flex items-center gap-3 justify-between sm:justify-end">
+                <span class="badge badge-ghost font-semibold tabular-nums py-3 px-3">
+                    <span x-text="selecionados.length"></span>&nbsp;selecionado(s)
+                </span>
+
+                <button
+                    type="button"
+                    onclick="window.print()"
+                    x-bind:disabled="selecionados.length === 0"
+                    class="btn btn-primary min-h-12 font-bold gap-2 flex-1 sm:flex-initial"
+                >
+                    <x-heroicon-o-printer class="size-5" aria-hidden="true" />
+                    <span x-text="selecionados.length === pessoasIds.length && pessoasIds.length > 0 ? 'Imprimir Tudo' : 'Imprimir Selecionados'"></span>
+                </button>
             </div>
-            <flux:button icon="printer" variant="primary" onclick="window.print()" x-bind:disabled="selecionados.length === 0" class="w-full sm:w-auto">
-                <span x-text="selecionados.length === pessoasIds.length && pessoasIds.length > 0 ? 'Imprimir Tudo' : 'Imprimir Selecionados'"></span>
-            </flux:button>
         </div>
     </div>
 
     {{-- Grid de Crachás --}}
     <div id="crachas-grid" class="flex flex-wrap gap-4 justify-center">
         @forelse ($this->pessoas as $idx => $pessoa)
-        <div class="relative group" 
+        <div class="relative group max-w-full"
              x-bind:class="selecionados.includes('{{ $idx }}') ? '' : 'print:hidden'">
-             
-            {{-- Indicador de seleção --}}
-            <div class="absolute top-2 left-2 z-10 print:hidden bg-white p-1 rounded-md shadow-sm border transition-colors cursor-pointer"
-                 x-bind:class="selecionados.includes('{{ $idx }}') ? 'border-indigo-500 bg-indigo-50' : 'border-zinc-200 opacity-60 group-hover:opacity-100'"
-                 @click="toggle('{{ $idx }}')">
-                <input type="checkbox" :checked="selecionados.includes('{{ $idx }}')" 
-                       class="w-5 h-5 rounded border-zinc-300 text-indigo-600 shadow-sm focus:ring-indigo-500 pointer-events-none">
-            </div>
 
-            <div class="cracha-container bg-white border-2 rounded-lg flex overflow-hidden shadow-sm print:shadow-none transition-all cursor-pointer hover:shadow-md"
+            {{-- Indicador de seleção --}}
+            <button
+                type="button"
+                @click="toggle('{{ $idx }}')"
+                :aria-pressed="selecionados.includes('{{ $idx }}')"
+                aria-label="Selecionar crachá de {{ $pessoa['nome_full'] }}"
+                class="absolute top-1.5 left-1.5 z-10 print:hidden flex items-center justify-center size-10 rounded-lg bg-base-100/95 shadow-xs border transition-colors cursor-pointer"
+                x-bind:class="selecionados.includes('{{ $idx }}') ? 'border-primary bg-primary/10' : 'border-base-300 opacity-75 group-hover:opacity-100'"
+            >
+                <input
+                    type="checkbox"
+                    tabindex="-1"
+                    :checked="selecionados.includes('{{ $idx }}')"
+                    class="checkbox checkbox-primary checkbox-sm pointer-events-none"
+                    aria-hidden="true"
+                >
+            </button>
+
+            <div class="cracha-container bg-white border-2 rounded-lg flex overflow-hidden shadow-xs print:shadow-none transition-all cursor-pointer hover:shadow-md max-w-full"
                 @click="toggle('{{ $idx }}')"
                 x-bind:class="selecionados.includes('{{ $idx }}') ? '' : 'opacity-40 grayscale-[50%] scale-[0.98] hover:opacity-70'"
                 style="border-color: {{ $pessoa['grupo_cor'] }}; width: 8.6cm; height: 5.4cm; page-break-inside: avoid;">
 
             {{-- Lateral: Imagem --}}
-           <div class="shrink-0 bg-zinc-50 border-r" style="width: 2.2cm; border-color: {{ $pessoa['grupo_cor'] }}44;">
+            <div class="shrink-0 bg-zinc-50 border-r" style="width: 2.2cm; border-color: {{ $pessoa['grupo_cor'] }}44;">
                 @if($this->logoUrl)
                     <img src="{{ $this->logoUrl }}"
+                        loading="lazy"
                         class="w-full h-full object-cover object-top grayscale opacity-80"
                         alt="{{ $evento->des_evento }}" />
                 @else
@@ -173,9 +199,9 @@ new class extends Component {
 
                 {{-- Nomes --}}
                 <div class="flex-1 flex flex-col justify-center">
-                    <h2 class="text-xl font-black text-zinc-900 leading-tight uppercase truncate">
+                    <h3 class="text-xl font-black text-zinc-900 leading-tight uppercase truncate">
                         {{ $pessoa['nome'] }}
-                    </h2>
+                    </h3>
                     @if($pessoa['nome'] != $pessoa['nome_full'])
                     <p class="text-[9px] text-zinc-500 truncate font-medium uppercase tracking-tighter">
                         {{ $pessoa['nome_full'] }}
@@ -207,7 +233,10 @@ new class extends Component {
         </div>
         </div>
         @empty
-        <div class="w-full text-center py-20 text-zinc-400">Nenhum crachá para gerar.</div>
+        <div class="w-full card bg-base-100 border border-base-300 py-16 px-4 text-center items-center">
+            <x-heroicon-o-identification class="size-12 text-base-content/30 mb-3" aria-hidden="true" />
+            <p class="text-sm font-medium text-base-content/60">Nenhum crachá para gerar.</p>
+        </div>
         @endforelse
     </div>
 </div>
@@ -239,6 +268,9 @@ new class extends Component {
         }
 
         .cracha-container {
+            width: 8.6cm !important;
+            height: 5.4cm !important;
+            max-width: none !important;
             border-width: 1px !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;

@@ -1,101 +1,138 @@
-<x-layouts.app :title="'Contato'">
-    <section class="p-6 w-full max-w-[80vw] ml-auto">
-        <div>
-        </div>
-        <div class="mb-6">
-            <flux:heading size="xl" class="text-indigo-900 dark:text-indigo-100 font-bold tracking-tight mb-1">Contatos</flux:heading>
-            <p class="text-gray-700 mt-1 dark:text-gray-400">Após responder exclua a mensagem</p>
-        </div>
+<x-layouts.mobile :title="'Contato'">
+    <section class="w-full max-w-6xl mx-auto px-4 py-4 sm:px-6 sm:py-6 space-y-5">
+        {{-- Cabeçalho --}}
+        <header class="space-y-1">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content">
+                Contatos
+            </h1>
+            <p class="text-sm text-base-content/70">
+                Após responder exclua a mensagem
+            </p>
+        </header>
 
         {{-- Abas Pendentes / Resolvidos --}}
-        <div class="border-b border-gray-200 dark:border-zinc-700 mb-6 mt-4">
-            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
-                <a href="{{ route('contatos.index', array_merge(request()->except('page'), ['status' => 'pendentes'])) }}" 
-                   class="border-b-2 py-4 px-1 text-sm font-semibold transition-colors duration-200 flex items-center gap-2 {{ ($status ?? 'pendentes') === 'pendentes' ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-zinc-400 dark:hover:text-zinc-200' }}">
-                    <flux:icon.inbox class="w-4 h-4" />
-                    <span>Pendentes</span>
-                </a>
-                <a href="{{ route('contatos.index', array_merge(request()->except('page'), ['status' => 'resolvidos'])) }}" 
-                   class="border-b-2 py-4 px-1 text-sm font-semibold transition-colors duration-200 flex items-center gap-2 {{ ($status ?? 'pendentes') === 'resolvidos' ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-zinc-400 dark:hover:text-zinc-200' }}">
-                    <flux:icon.archive-box class="w-4 h-4" />
-                    <span>Resolvidos</span>
-                </a>
-            </nav>
-        </div>
+        @php $abaAtiva = $status ?? 'pendentes'; @endphp
+        <nav aria-label="Status dos contatos" class="tabs tabs-box bg-base-100 border border-base-300 p-1.5 w-full sm:w-fit">
+            <a
+                href="{{ route('contatos.index', array_merge(request()->except('page'), ['status' => 'pendentes'])) }}"
+                wire:navigate
+                class="tab min-h-12 flex-1 sm:flex-none px-4 gap-2 font-bold {{ $abaAtiva === 'pendentes' ? 'tab-active text-primary' : 'text-base-content/70 hover:text-base-content' }}"
+                @if ($abaAtiva === 'pendentes') aria-current="page" @endif
+            >
+                <x-heroicon-o-inbox class="size-5" aria-hidden="true" />
+                <span>Pendentes</span>
+            </a>
+            <a
+                href="{{ route('contatos.index', array_merge(request()->except('page'), ['status' => 'resolvidos'])) }}"
+                wire:navigate
+                class="tab min-h-12 flex-1 sm:flex-none px-4 gap-2 font-bold {{ $abaAtiva === 'resolvidos' ? 'tab-active text-primary' : 'text-base-content/70 hover:text-base-content' }}"
+                @if ($abaAtiva === 'resolvidos') aria-current="page" @endif
+            >
+                <x-heroicon-o-archive-box class="size-5" aria-hidden="true" />
+                <span>Resolvidos</span>
+            </a>
+        </nav>
 
         {{-- Filtros --}}
-        <div class="mb-6 bg-white dark:bg-zinc-800 p-5 rounded-xl border border-gray-200 dark:border-zinc-700 shadow-sm">
-            <form method="GET" action="{{ route('contatos.index') }}" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-                <input type="hidden" name="status" value="{{ $status ?? 'pendentes' }}">
-                
-                <div>
-                    <flux:input name="search" value="{{ $search }}" icon="magnifying-glass" placeholder="Buscar por nome..." />
-                </div>
+        <div class="card bg-base-100 border border-base-300 shadow-xs">
+            <div class="card-body p-4 sm:p-5">
+                <form method="GET" action="{{ route('contatos.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                    <input type="hidden" name="status" value="{{ $abaAtiva }}">
 
-                <div>
-                    <flux:select name="idt_movimento" placeholder="Todos os Movimentos">
-                        <flux:select.option value="">Todos</flux:select.option>
-                        @foreach ($movimentos as $mov)
-                            <flux:select.option value="{{ $mov->idt_movimento }}" :selected="$idt_movimento == $mov->idt_movimento">
-                                {{ $mov->des_sigla }}
-                            </flux:select.option>
-                        @endforeach
-                    </flux:select>
-                </div>
-
-                <div class="flex gap-2">
-                    <flux:button type="submit" variant="primary" class="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 border-none shadow-md flex-1" icon="magnifying-glass">Filtrar</flux:button>
-                    @if ($search || $idt_movimento)
-                        <flux:button href="{{ route('contatos.index', ['status' => $status ?? 'pendentes']) }}" icon="x-mark" variant="ghost" />
-                    @endif
-                </div>
-            </form>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
-            @forelse ($contatos as $contato)
-                <article class="flex flex-col bg-white dark:bg-zinc-800 rounded-xl border border-gray-200 dark:border-zinc-700 shadow-sm overflow-hidden hover:shadow-md transition-all duration-300">
-                    
-                    <div class="px-5 pt-5 flex justify-end items-start">
-                        <x-badge-movimento :sigla="$contato->movimento->des_sigla" />
+                    <div class="md:col-span-5">
+                        <label class="input w-full min-h-12 bg-base-100 border-base-300 focus-within:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary/40 flex items-center gap-2">
+                            <x-heroicon-o-magnifying-glass class="size-5 text-base-content/50 shrink-0" aria-hidden="true" />
+                            <input
+                                type="search"
+                                name="search"
+                                value="{{ $search }}"
+                                placeholder="Buscar por nome..."
+                                aria-label="Buscar contato por nome"
+                                class="grow text-base sm:text-sm"
+                            />
+                        </label>
                     </div>
 
-                    <div class="p-5 flex-grow">
-                        <h2 class="text-lg font-bold text-gray-800 dark:text-white mb-3">
-                            {{ $contato->nom_contato }}
-                        </h2>
+                    <div class="md:col-span-4">
+                        <x-ui.select name="idt_movimento" aria-label="Filtrar por movimento">
+                            <option value="">Todos os Movimentos</option>
+                            @foreach ($movimentos as $mov)
+                                <option value="{{ $mov->idt_movimento }}" @selected($idt_movimento == $mov->idt_movimento)>
+                                    {{ $mov->des_sigla }}
+                                </option>
+                            @endforeach
+                        </x-ui.select>
+                    </div>
 
-                        <div class="space-y-3">
-                            <div class="flex items-center text-gray-600 dark:text-gray-300 text-sm">
-                                <flux:icon.envelope class="w-4 h-4 mr-2 text-blue-500" />
-                                <span class="truncate" title="{{ $contato->eml_contato }}">{{ $contato->eml_contato }}</span>
-                            </div>
+                    <div class="md:col-span-3 flex gap-2">
+                        <button type="submit" class="btn btn-primary min-h-12 flex-1 font-bold gap-2">
+                            <x-heroicon-o-magnifying-glass class="size-5" aria-hidden="true" />
+                            <span>Filtrar</span>
+                        </button>
+                        @if ($search || $idt_movimento)
+                            <a
+                                href="{{ route('contatos.index', ['status' => $abaAtiva]) }}"
+                                wire:navigate
+                                class="btn btn-ghost min-h-12 min-w-12 border border-base-300"
+                                aria-label="Limpar filtros"
+                            >
+                                <x-heroicon-o-x-mark class="size-5" aria-hidden="true" />
+                            </a>
+                        @endif
+                    </div>
+                </form>
+            </div>
+        </div>
 
-                            <div class="flex items-center text-gray-600 dark:text-gray-300 text-sm">
-                                <flux:icon.phone class="w-4 h-4 mr-2 text-blue-500" />
+        {{-- Lista de Contatos --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            @forelse ($contatos as $contato)
+                <article class="card bg-base-100 border border-base-300 shadow-xs hover:shadow-md transition-shadow overflow-hidden flex flex-col">
+                    <div class="card-body p-5 flex-1 gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <h2 class="text-base font-extrabold text-base-content leading-snug break-words min-w-0">
+                                {{ $contato->nom_contato }}
+                            </h2>
+                            <x-badge-movimento :sigla="$contato->movimento->des_sigla" class="shrink-0" />
+                        </div>
+
+                        <div class="space-y-2 text-sm text-base-content/75">
+                            @if ($contato->eml_contato)
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <x-heroicon-o-envelope class="size-4 text-primary shrink-0" aria-hidden="true" />
+                                    <span class="truncate" title="{{ $contato->eml_contato }}">{{ $contato->eml_contato }}</span>
+                                </div>
+                            @endif
+
+                            <div class="flex items-center gap-2">
+                                <x-heroicon-o-phone class="size-4 text-primary shrink-0" aria-hidden="true" />
                                 <span>{{ $contato->tel_contato }}</span>
                             </div>
+                        </div>
 
-                            <div class="mt-4 text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-zinc-700/30 p-3 rounded-lg border border-gray-100 dark:border-zinc-700 h-24 overflow-y-auto">
-                                {{ $contato->txt_mensagem }}
-                            </div>
+                        <div class="mt-1 text-sm text-base-content/85 bg-base-200/70 p-3.5 rounded-xl border border-base-300/80 max-h-28 overflow-y-auto break-words">
+                            {{ $contato->txt_mensagem }}
                         </div>
                     </div>
 
-                    <footer class="p-4 bg-gray-50 dark:bg-zinc-800/50 border-t border-gray-100 dark:border-zinc-700 mt-auto">
-                        @if(($status ?? 'pendentes') === 'pendentes')
-                            <form method="POST" action="{{ route('contatos.destroy', $contato->idt_contato) }}"
-                                onsubmit="return confirm('Tem certeza que deseja concluir este contato?');">
+                    <footer class="p-4 bg-base-200/40 border-t border-base-300/80 mt-auto">
+                        @if ($abaAtiva === 'pendentes')
+                            <form
+                                method="POST"
+                                action="{{ route('contatos.destroy', $contato->idt_contato) }}"
+                                onsubmit="return confirm('Tem certeza que deseja concluir este contato?');"
+                            >
                                 @csrf
                                 @method('DELETE')
-                                <flux:button type="submit" variant="primary" class="w-full bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 border-none shadow-md" icon="check">
-                                    Concluir
-                                </flux:button>
+                                <button type="submit" class="btn btn-primary w-full min-h-12 font-bold gap-2">
+                                    <x-heroicon-o-check class="size-5" aria-hidden="true" />
+                                    <span>Concluir</span>
+                                </button>
                             </form>
                         @else
-                            <div class="w-full py-2 bg-gray-100 dark:bg-zinc-700 text-gray-500 dark:text-gray-400 rounded-md font-bold text-center flex items-center justify-center gap-2 border border-gray-200 dark:border-zinc-600 text-sm">
-                                <flux:icon.check-circle class="w-5 h-5 text-green-500" />
-                                Resolvido em {{ $contato->deleted_at?->format('d/m/Y') }}
+                            <div class="badge badge-success badge-soft w-full min-h-11 py-2.5 gap-2 text-xs font-bold">
+                                <x-heroicon-s-check-circle class="size-4 shrink-0" aria-hidden="true" />
+                                <span>Resolvido em {{ $contato->deleted_at?->format('d/m/Y') }}</span>
                             </div>
                         @endif
                     </footer>
@@ -107,8 +144,8 @@
             @endforelse
         </div>
 
-        <div class="mt-6">
+        <div class="pt-2">
             {{ $contatos->links() }}
         </div>
     </section>
-</x-layouts.app>
+</x-layouts.mobile>

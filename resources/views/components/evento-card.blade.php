@@ -1,45 +1,58 @@
 @props(['label', 'count', 'href' => null, 'icon', 'color' => 'blue'])
 
 @php
-    $colors = [
-        'blue' =>
-            'bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800/30',
-        'green' =>
-            'bg-green-50 text-green-700 border-green-100 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30',
-        'orange' =>
-            'bg-orange-50 text-orange-700 border-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800/30',
-        'zinc' =>
-            'bg-gray-50 text-gray-700 border-gray-100 dark:bg-zinc-700/50 dark:text-zinc-300 dark:border-zinc-600',
+    $styles = [
+        'blue' => [
+            'card' => 'bg-info/10 border-info/25',
+            'icon' => 'text-info',
+        ],
+        'green' => [
+            'card' => 'bg-success/10 border-success/25',
+            'icon' => 'text-success',
+        ],
+        'orange' => [
+            'card' => 'bg-warning/10 border-warning/25',
+            'icon' => 'text-warning',
+        ],
+        'zinc' => [
+            'card' => 'bg-base-200 border-base-300',
+            'icon' => 'text-base-content/70',
+        ],
     ];
 
-    $colorClass = $colors[$color] ?? $colors['blue'];
+    $theme = $styles[$color] ?? $styles['blue'];
 
     // Define se o elemento deve se comportar como um link ou uma div estática
     $tag = $href ? 'a' : 'div';
-    $interactiveClasses = $href ? 'hover:opacity-80 transition-all group cursor-pointer' : 'cursor-default';
+    $interactiveClasses = $href
+        ? 'hover:shadow-sm hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-all group cursor-pointer'
+        : 'cursor-default';
 @endphp
 
-<{{ $tag }} {{ $href ? 'href=' . $href : '' }}
-    class="flex flex-wrap items-center p-2 rounded-lg border {{ $colorClass }} {{ $interactiveClasses }} min-w-0 shadow-sm relative">
+<{{ $tag }}
+    @if ($href) href="{{ $href }}" @endif
+    {{ $attributes->merge([
+        'class' => "flex flex-wrap items-center min-h-12 p-3 rounded-xl border text-base-content {$theme['card']} {$interactiveClasses} min-w-0 shadow-xs relative",
+    ]) }}
+>
+    <div class="flex items-center w-full mb-1.5 gap-2">
+        <x-dynamic-component :component="$icon" class="size-4 shrink-0 {{ $theme['icon'] }}" aria-hidden="true" />
 
-    <div class="flex items-center w-full mb-1">
-        <x-dynamic-component :component="$icon" class="w-4 h-4 flex-shrink-0" />
-
-        <p class="text-[9px] font-bold uppercase tracking-tighter opacity-70 truncate ml-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/75 truncate">
             {{ $label }}
         </p>
     </div>
 
     <div class="w-full text-center">
-        <p class="text-lg font-black leading-none tabular-nums">
+        <p class="text-xl font-black leading-none tabular-nums text-base-content">
             {{ $count }}
         </p>
     </div>
 
     {{-- A setinha só aparece se houver um link --}}
     @if ($href)
-        <div class="absolute right-1 top-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <flux:icon.chevron-right class="w-2 h-2" />
+        <div class="absolute right-2 top-2 opacity-60 group-hover:opacity-100 transition-opacity">
+            <x-heroicon-o-chevron-right class="size-3.5 text-base-content/60" aria-hidden="true" />
         </div>
     @endif
-    </{{ $tag }}>
+</{{ $tag }}>

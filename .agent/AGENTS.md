@@ -9,7 +9,7 @@ O agente deve RIGOROSAMENTE seguir estas regras e diretrizes em todas as suas a�
 
 ## 2. Arquitetura Frontend e UI (Laravel 13)
 - **Componentes Volt:** Na criação de novas páginas e funcionalidades frontend, o agente DEVE focar na utilização do **Livewire Volt** (arquitetura single-file para componentes Livewire), mantendo a lógica de UI e a view juntas de forma coesa quando apropriado.
-- **TailwindCSS & Flux:** Priorize ABSOLUTAMENTE o uso de utilitários do **TailwindCSS** e da biblioteca de componentes **Livewire Flux** (`<flux:...>`) para a construção de interfaces modernas, consistentes e rápidas.
+- **TailwindCSS v4 & DaisyUI v5:** Priorize ABSOLUTAMENTE o uso de utilitários do **TailwindCSS v4**, da biblioteca **DaisyUI v5** (temas semânticos `canonico-light` / `canonico-dark`), dos componentes Blade internos `<x-ui.*>` e dos ícones `blade-heroicons` (`<x-heroicon-o-*>`) para interfaces mobile-first modernas, acessíveis e leves. **Não utilize Livewire Flux (`<flux:...>`) em telas novas ou refatoradas** — o projeto está em migração progressiva para remoção definitiva do Flux.
 
 ## 3. Integração com Skills e Padrões (MANDATÓRIO)
 O agente deve aplicar de forma proativa as diretrizes documentadas nas seguintes Skills:

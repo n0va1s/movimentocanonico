@@ -4,9 +4,11 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Volt\Component;
 
-new class extends Component {
+new #[Layout('components.layouts.mobile')] #[Title('Perfil')] class extends Component {
     public string $name = '';
     public string $email = '';
 
@@ -47,6 +49,7 @@ new class extends Component {
         $user->save();
 
         $this->dispatch('profile-updated', name: $user->name);
+        $this->dispatch('toast', message: 'Perfil atualizado com sucesso.', variant: 'success');
     }
 
     /**
@@ -68,18 +71,11 @@ new class extends Component {
 }; ?>
 
 <section class="w-full">
-    {{-- Cabeçalho padronizado --}}
     @include('partials.settings-heading')
 
-    {{--
-        Chamada do layout usando o componente anônimo.
-        Isso evita que o Laravel procure o namespace 'layouts::' que causava erro.
-    --}}
     <x-settings.layout :heading="__('Perfil')" :subheading="__('Atualize suas informações pessoais e endereço de e-mail.')">
-
-        <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            {{-- Campo Nome --}}
-            <flux:input
+        <form wire:submit="updateProfileInformation" class="w-full space-y-4">
+            <x-ui.input
                 wire:model="name"
                 :label="__('Nome')"
                 type="text"
@@ -88,9 +84,8 @@ new class extends Component {
                 autocomplete="name"
             />
 
-            {{-- Campo E-mail --}}
             <div class="space-y-2">
-                <flux:input
+                <x-ui.input
                     wire:model="email"
                     :label="__('E-mail')"
                     type="email"
@@ -98,41 +93,36 @@ new class extends Component {
                     autocomplete="username"
                 />
 
-                {{-- Verificação de E-mail (Apenas se o Model implementar MustVerifyEmail) --}}
                 @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! auth()->user()->hasVerifiedEmail())
-                    <div class="rounded-md border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-900/50 dark:bg-yellow-950/20">
-                        <flux:text size="sm" class="text-yellow-700 dark:text-yellow-400">
-                            {{ __('Seu endereço de e-mail não está verificado.') }}
-
-                            <button type="button" wire:click.prevent="resendVerificationNotification" class="ms-1 font-bold underline hover:text-yellow-800 dark:hover:text-yellow-300">
+                    <div role="alert" class="alert alert-warning alert-soft text-sm">
+                        <div>
+                            <p>{{ __('Seu endereço de e-mail não está verificado.') }}</p>
+                            <button type="button" wire:click.prevent="resendVerificationNotification" class="link font-bold mt-1">
                                 {{ __('Reenviar link de verificação.') }}
                             </button>
-                        </flux:text>
-
-                        @if (session('status') === 'verification-link-sent')
-                            <flux:text size="sm" class="mt-2 font-medium text-green-600 dark:text-green-400">
-                                {{ __('Um novo link foi enviado para seu e-mail.') }}
-                            </flux:text>
-                        @endif
+                            @if (session('status') === 'verification-link-sent')
+                                <p class="text-success font-medium mt-2">
+                                    {{ __('Um novo link foi enviado para seu e-mail.') }}
+                                </p>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </div>
 
-            {{-- Botão de Ação --}}
-            <div class="flex items-center gap-4">
-                <flux:button variant="primary" type="submit" class="px-8">
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="submit" wire:loading.attr="disabled" class="btn btn-primary min-h-12 w-full sm:w-auto px-6 font-bold">
                     {{ __('Salvar Alterações') }}
-                </flux:button>
+                </button>
 
-                <x-action-message on="profile-updated">
+                <x-action-message on="profile-updated" class="text-sm font-semibold text-success">
                     {{ __('Salvo com sucesso.') }}
                 </x-action-message>
             </div>
         </form>
 
-        <div class="mt-10 border-t border-zinc-200 pt-10 dark:border-zinc-700">
-            <livewire:settings.delete-user-form />
-        </div>
+        <div class="divider my-8"></div>
 
+        <livewire:settings.delete-user-form />
     </x-settings.layout>
 </section>

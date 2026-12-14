@@ -1,9 +1,9 @@
 # DESIGN.md — Movimento Canônico
 
 **Documento de Governança Visual e UX**
-**Versão:** 1.0
-**Data:** Julho de 2026
-**Tipografia:** Nunito · **Paleta:** Indigo & Coral
+**Versão:** 2.0
+**Data:** Dezembro de 2026
+**Design System:** DaisyUI v5 + Tailwind CSS v4 · **Tipografia:** Nunito · **Paleta:** Indigo & Coral
 
 > Este documento é a **fonte de verdade** para toda decisão visual, de layout, de acessibilidade e de experiência do usuário na aplicação Movimento Canônico.
 > Toda nova tela, componente ou modificação de UI **deve** seguir estas diretrizes.
@@ -233,14 +233,16 @@ A aplicação é jovem, moderna e leve. A interface deve transmitir:
 | Padding | `24px` | `24px` |
 | Hover (opcional) | `shadow-elevated` + `translateY(-1px)` | `border-zinc-600` |
 
-### 4.3 Inputs (via Flux)
+### 4.3 Inputs (via DaisyUI v5 / `<x-ui.*>`)
+
+Os campos de formulário utilizam `<fieldset class="fieldset">` + classes `input`, `select`, `textarea` do DaisyUI v5 encapsulados em `<x-ui.input>`, `<x-ui.select>` e `<x-ui.textarea>` com altura mínima de `48px` (`min-h-12`) no mobile.
 
 | Estado | Border | Ring | Label |
 |:-------|:-------|:-----|:------|
-| Default | `gray-300` | — | `gray-700` |
-| Focus | `indigo-500` | `2px indigo-400` | `indigo-600` |
-| Error | `red-500` | `2px red-400` | `red-600` |
-| Disabled | `gray-200` | — | `gray-400` (opacidade 60%) |
+| Default | `border-base-300` | — | `text-base-content` |
+| Focus | `border-primary` | `2px primary` | `text-primary` |
+| Error | `input-error` (`--color-error`) | `2px error` | `text-error` |
+| Disabled | `base-200` | — | `text-base-content/50` |
 
 ### 4.4 Badges
 
@@ -254,14 +256,20 @@ A aplicação é jovem, moderna e leve. A interface deve transmitir:
 | Warning | `amber-100` | `amber-700` | — |
 | Danger | `red-100` | `red-700` | — |
 
-### 4.5 Toasts (via Flux)
+### 4.5 Toasts (via `<x-ui.toast />` — DaisyUI v5)
 
-| Variante | Ícone | Borda Esquerda |
-|:---------|:------|:---------------|
-| Success | `check-circle` | `emerald-500` |
-| Error | `exclamation-circle` | `red-500` |
-| Warning | `exclamation-triangle` | `amber-500` |
-| Info | `information-circle` | `blue-500` |
+| Variante | Classe DaisyUI | Ícone (`blade-heroicons`) |
+|:---------|:---------------|:--------------------------|
+| Success | `alert-success` | `heroicon-s-check-circle` |
+| Error | `alert-error` | `heroicon-s-exclamation-circle` |
+| Warning | `alert-warning` | `heroicon-s-exclamation-triangle` |
+| Info | `alert-info` | `heroicon-s-information-circle` |
+
+### 4.6 App Shell Mobile (`navbar` + `dock` + `drawer` + Bottom Sheet)
+
+- **Mobile (`< lg`):** Top `navbar` compacta (título, ações rápidas, toggle de tema) + **`dock` inferior fixo** (Painel · Eventos · Ação do Perfil [Mercadinho/Fichas] · Aura · Mais) + `drawer` lateral para navegação completa e dados da conta.
+- **Desktop (`>= lg`):** `drawer lg:drawer-open` exibindo a navegação lateral fixa e ocultando o `dock`.
+- **Modais no Mobile:** Sempre renderizados como Bottom Sheet (`<dialog class="modal modal-bottom sm:modal-middle">`) via `<x-ui.sheet>`.
 
 ---
 
@@ -532,8 +540,8 @@ sequenceDiagram
 | Focus visível | `:focus-visible` com ring `2px indigo-400` offset `2px` |
 | Tab order lógico | Seguir o fluxo visual do DOM (evitar `tabindex > 0`) |
 | Skip link | Link oculto "Pular para conteúdo" que aparece no focus |
-| Focus trap em modais | Flux já gerencia — validar em componentes customizados |
-| Escape fecha modais | Flux já gerencia — validar em componentes customizados |
+| Focus trap em modais | `<dialog>` nativo (`showModal()`) + `<x-ui.sheet>` garantem top-layer e trap |
+| Escape fecha modais | `<dialog>` nativo + backdrop form `method="dialog"` |
 
 ### 7.4 ARIA
 
@@ -563,13 +571,15 @@ sequenceDiagram
 ### 7.6 Formulários Acessíveis
 
 ```html
-<!-- ✅ Flux já garante label + input vinculados -->
-<flux:input name="nom_pessoa" label="Nome Completo" required />
+<!-- ✅ <x-ui.input> já vincula label, id, required e aria-describedby automaticamente -->
+<x-ui.input name="nom_pessoa" label="Nome Completo" required />
 
 <!-- Para campos customizados, vincular manualmente: -->
-<label for="campo-custom" id="label-custom">Descrição</label>
-<input id="campo-custom" aria-labelledby="label-custom" aria-describedby="erro-custom" />
-<span id="erro-custom" role="alert">Mensagem de erro</span>
+<fieldset class="fieldset">
+    <legend class="fieldset-legend" id="label-custom">Descrição</legend>
+    <input id="campo-custom" class="input input-bordered w-full min-h-12" aria-labelledby="label-custom" aria-describedby="erro-custom" />
+    <span id="erro-custom" class="text-error text-xs" role="alert">Mensagem de erro</span>
+</fieldset>
 ```
 
 **Regras de formulários:**
@@ -600,19 +610,21 @@ sequenceDiagram
 
 ---
 
-## 8. Dark Mode
+## 8. Dark Mode (Temas DaisyUI v5)
 
-### 8.1 Mapeamento de Tokens
+### 8.1 Mapeamento de Tokens (`canonico-light` vs `canonico-dark`)
 
-| Propriedade | Light | Dark |
-|:------------|:------|:-----|
-| Page Background | `#fafafa` | `#18181b` (zinc-900) |
-| Card Background | `#ffffff` | `#27272a` (zinc-800) |
-| Text Primary | `#111827` (gray-900) | `#f4f4f5` (zinc-100) |
-| Text Secondary | `#6b7280` (gray-500) | `#a1a1aa` (zinc-400) |
-| Border | `#e5e7eb` (gray-200) | `#3f3f46` (zinc-700) |
-| Primary | `#6366f1` (indigo-500) | `#818cf8` (indigo-400) |
-| Accent | `#f472b6` (pink-400) | `#f9a8d4` (pink-300) |
+Os temas são aplicados via atributo `data-theme` na tag `<html>` (com suporte a preferência do sistema `prefers-color-scheme`):
+
+| Token DaisyUI | `canonico-light` | `canonico-dark` |
+|:--------------|:-----------------|:----------------|
+| `--color-base-200` (Page Background) | `#fafafa` | `#18181b` |
+| `--color-base-100` (Card Background) | `#ffffff` | `#27272a` |
+| `--color-base-300` (Border / Divider) | `#e5e7eb` | `#3f3f46` |
+| `--color-base-content` (Text Primary) | `#111827` | `#f4f4f5` |
+| `--color-primary` | `#6366f1` | `#818cf8` |
+| `--color-secondary` | `#06b6d4` | `#22d3ee` |
+| `--color-accent` | `#f472b6` | `#f9a8d4` |
 
 ### 8.2 Regras
 
@@ -658,11 +670,11 @@ Antes de submeter qualquer PR com mudanças de UI:
 - [ ] **Teclado:** Elementos focáveis via Tab, focus-visible visível
 - [ ] **Dark Mode:** Tokens mapeados corretamente para ambos os temas
 - [ ] **Animações:** Duram ≤ 300ms e respeitam `prefers-reduced-motion`
-- [ ] **Flux:** Componentes Flux usados em vez de HTML customizado quando disponível
-- [ ] **Skeletons:** Conteúdo assíncrono exibe skeleton loading
+- [ ] **DaisyUI v5 & `<x-ui.*>`:** Componentes internos e classes semânticas DaisyUI v5 usados sem `<flux:*>`
+- [ ] **Skeletons:** Conteúdo assíncrono exibe `skeleton` loading
 - [ ] **Semântica:** Landmarks, heading hierarchy e listas semânticas
 
 ---
 
 > **Este documento é vivo.** Atualize-o sempre que novas decisões visuais forem tomadas.
-> Última atualização: Julho de 2026
+> Última atualização: Dezembro de 2026
