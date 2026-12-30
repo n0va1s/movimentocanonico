@@ -1,7 +1,7 @@
 #!/bin/bash
 
 echo "[1/5] Compilando assets do Front-end..."
-npm install && npm run build
+npm install --no-audit && npm run build
 
 echo "[2/5] Limpando caches antigos do Laravel..."
 php artisan clear-compiled
