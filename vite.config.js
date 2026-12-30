@@ -11,39 +11,45 @@ export default defineConfig({
         }),
         tailwindcss(),
         VitePWA({
+            base: "/",
+            buildBase: "/build/",
+            scope: "/",
             registerType: "autoUpdate",
-            injectRegister: "inline",
+            injectRegister: false,
             workbox: {
-                globDirectory: "public",
                 globPatterns: [
-                    "build/assets/*.{js,css,ico,png,svg,webp}",
-                    "build/manifest.json",
+                    "assets/*.{js,css,ico,png,svg,webp}",
+                    "manifest.json",
                 ],
+                navigateFallback: null,
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 skipWaiting: true,
             },
             manifest: {
+                id: "/",
                 name: "Movimento Canônico",
                 short_name: "Movimento",
                 description: "Movimento Canônico App",
+                lang: "pt-BR",
+                scope: "/",
                 theme_color: "#6366f1",
                 background_color: "#fafafa",
                 display: "standalone",
                 start_url: "/",
                 icons: [
                     {
-                        src: "icons/icon-192x192.png",
+                        src: "/icons/icon-192x192.png",
                         sizes: "192x192",
                         type: "image/png",
                     },
                     {
-                        src: "icons/icon-512x512.png", // ← obrigatório
+                        src: "/icons/icon-512x512.png", // ← obrigatório
                         sizes: "512x512",
                         type: "image/png",
                     },
                     {
-                        src: "icons/icon-maskable-512x512.png",
+                        src: "/icons/icon-maskable-512x512.png",
                         sizes: "512x512",
                         type: "image/png",
                         purpose: "maskable", // ← para Android

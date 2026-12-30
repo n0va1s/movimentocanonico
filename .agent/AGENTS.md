@@ -3,7 +3,6 @@
 O agente deve RIGOROSAMENTE seguir estas regras e diretrizes em todas as suas ações.
 
 ## 1. Ambiente de Desenvolvimento (WSL & Laravel Sail)
-- **Uso do Laravel Sail:** Este projeto utiliza Laravel Sail. O agente **NUNCA** deve executar comandos PHP, Composer, Artisan ou NPM diretamente no shell local.
 - **Formato dos Comandos:** Todos os comandos de execução de aplicação devem ser executados através do Sail (ex: `./vendor/bin/sail artisan migrate`, `./vendor/bin/sail test`, `./vendor/bin/sail npm run dev`).
 - **Contexto WSL:** O ambiente do agente já roda dentro do WSL (Linux). Não use o comando `wsl` antes do Sail no terminal bash, use diretamente `./vendor/bin/sail`.
 

@@ -1,10 +1,18 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#6366f1" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Movimento" />
 
 <title>{{ $title ?? config('app.name') }}</title>
 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+@if (file_exists(public_path('build/manifest.webmanifest')))
+    <link rel="manifest" href="/build/manifest.webmanifest" />
+@endif
 
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link rel="preload" href="https://fonts.bunny.net/css?family=nunito:400,500,600,700,800&display=swap" as="style" />
@@ -64,3 +72,15 @@
         });
     })();
 </script>
+
+@if (! file_exists(public_path('hot')) && file_exists(public_path('build/sw.js')))
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker
+                    .register('/build/sw.js', { scope: '/' })
+                    .catch((err) => console.warn('Falha ao registrar Service Worker:', err));
+            });
+        }
+    </script>
+@endif
